@@ -11,6 +11,13 @@ que las entradas se agrupan por fecha.
 
 - **Auditoría de seguridad y errores (tras la 364)**: relevo de fotos (`server/traspaso/traspaso.py`) más robusto: tope global de códigos fallidos (300/h entre todas las IP, contra probar códigos desde muchas direcciones), `Content-Length` no numérico → 400 en vez de excepción, y 60 s de tiempo máximo por conexión. `npm run verify` vuelve a pasar (línea base al día con `errorMotor`, `liberar` y el renombrado a `local-contrast.js`).
 
+### 2.3.0 (compilación 366) · Nitidez y color en iPhone
+- **Fotos de iPhone a su resolución**: al abrir una foto en un móvil o tableta, el lado largo máximo sube de 2400 a 4096 px, con un tope de 12,6 megapíxeles de área (Safari no dibuja lienzos de más de unos 16,7 MP). Una foto de 12 MP ya no se reduce; una de 48 MP se abre a 4096 × 3072. Apilado, escáner de documentos y el resto de funciones mantienen su límite (`docSizeLimit` con la opción `photo`).
+- **Color Display P3 sin umbral alto**: un documento pasa a P3 en cuanto la foto tiene 3 píxeles fuera de sRGB en una miniatura de 384 px (antes hacía falta el 0,2 %, y las fotos de iPhone con pocos colores vivos se recortaban a sRGB).
+- **Filtro Cámara, valores por defecto más suaves**: saturación −4 (antes −12), desaturación del viñeteo 15 (34), Bayer 50 (70), submuestreo de croma 35 (55) y micro-deformación 16 (26). Los presets no cambian.
+- **Realify Basic en Display P3**: Basic abre las fotos de gama amplia en P3 (lienzos, vista previa y resultado final), las guarda con su perfil ICC y el traspaso a Realify Pro conserva el color completo. En el menú «···» aparece «Guardar en sRGB (más compatible)» cuando la foto es P3. La reducción de fotos de más de 16 MP es por pasos de mitad con suavizado de calidad.
+- **Código compartido**: `reduceBySteps` (`js/core/util/canvas.js`) y `canvasToBlob` con perfil (`js/io/export/export-utils.js`) los usan Basic y la exportación de Realify; `setWorkSpaceOverride` (`js/core/colorspace.js`) permite fijar el espacio sin documento. Prueba nueva: `tests/basic/color-p3.mjs`.
+
 ### 2.2.0 (compilación 365) · Ideas de las peticiones de Photopea
 - **Guardar (Ctrl+S) sobre el mismo archivo** (Chrome/Edge de ordenador): «Abrir imagen» usa el selector del sistema con permiso de escritura y Guardar escribe la edición encima del JPEG, PNG o WebP abierto, con sus metadatos (EXIF/XMP/IPTC del original, leídos antes de la primera escritura). La primera vez pide confirmación. Sin ese permiso (móvil, Safari, Firefox u otros formatos) Ctrl+S guarda el proyecto, como antes. `js/io/save-in-place.js`.
 - **Nuevo desde el portapapeles** (Archivo y cajón): la imagen copiada se abre en una pestaña nueva con su tamaño aunque haya otra foto abierta.

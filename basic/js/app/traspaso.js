@@ -7,6 +7,7 @@
    Entradas: iniciarTraspaso(avisar) · enviarARealify(avisar) · irARealify(avisar) · emparejar(avisar) (a mano, desde el menú). Salidas: la foto recibida queda en app/session.js.
    Límites: la mecánica es js/core/handoff.js (mismo almacenamiento) y js/core/relevo.js (servidor); aquí sólo sesión y avisos.
    ═══════════════════════════════════════════════════════════════ */
+import { codificar } from "./color.js";
 import { abrirArchivo } from "./files.js";
 import { liberar, renderFinal } from "./render.js";
 import { leer } from "./store.js";
@@ -28,7 +29,8 @@ export async function iniciarTraspaso(avisar) {
   else if (r.pedida) avisar("No llegó la foto. Guarda una copia en Realify Pro y ábrela aquí.");
 }
 
-const aBlob = (lienzo, tipo, q) => new Promise(r => lienzo.toBlob(r, tipo, q));
+/* Al traspaso va siempre el color completo (P3 con su perfil), aunque se guarde en sRGB. */
+const aBlob = (lienzo, tipo, q) => codificar(lienzo, tipo, q, { respetarPreferencia: false });
 const aPNG = async () => { const l = await renderFinal(), b = await aBlob(l, "image/png"); liberar(l); return b; };
 
 /* Por el servidor: PNG sin pérdida si cabe en 15 MB; si no, JPEG al 95 % (viaja ida y vuelta por la red del móvil). */

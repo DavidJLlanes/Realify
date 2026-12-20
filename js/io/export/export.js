@@ -7,7 +7,8 @@ import { flatten } from "../../editor/layers/layertree.js";
 import { prepareForType, hasTransparency, alphaFieldsHTML, wireAlphaFields } from "../formats/alpha.js";
 import { dialog } from "../../ui/kit/dialog.js";
 import { toast, status } from "../../core/toast.js";
-import { sanitizeFilename, safeWebFilename } from "./export-utils.js";
+import { sanitizeFilename, safeWebFilename, canvasToBlob } from "./export-utils.js";
+import { reduceBySteps } from "../../core/util/canvas.js";
 import { isP3Doc, toSrgbCanvas } from "../../core/colorspace.js";
 import { docHasHi } from "../../core/hisrc.js";
 import { codecMaxPixels } from "../formats/codecs.js";
@@ -208,25 +209,7 @@ export async function renderExport({ w, h, type, quality, precision = false, dit
   }
   if(!flat)flat=flatten();
   if(!out)out=flat;
-  if(out===flat && (w !== doc.w || h !== doc.h)){
-    out = document.createElement("canvas");
-    out.width = w; out.height = h;
-    const x = out.getContext("2d", { colorSpace:"srgb" });
-    x.imageSmoothingEnabled = true;
-    x.imageSmoothingQuality = "high";
-    // Reducciones fuertes en pasos de mitad: una sola llamada con
-    // factor menor que 0.5 alias visiblemente en varios navegadores.
-    let src = flat, sw = doc.w, sh = doc.h;
-    while(sw * 0.5 > w && sh * 0.5 > h){
-      const t = document.createElement("canvas");
-      t.width = Math.max(1, sw >> 1); t.height = Math.max(1, sh >> 1);
-      const tx = t.getContext("2d", { colorSpace:"srgb" });
-      tx.imageSmoothingQuality = "high";
-      tx.drawImage(src, 0, 0, t.width, t.height);
-      src = t; sw = t.width; sh = t.height;
-    }
-    x.drawImage(src, 0, 0, w, h);
-  }
+  if(out===flat && (w !== doc.w || h !== doc.h)) out = reduceBySteps(flat, w, h, { colorSpace:"srgb" });
   if(!precision)lastPrecisionInfo={mode:"compatible",reason:"Motor rápido"};
   if(toSrgb) out = toSrgbCanvas(out);
   out = prepareForType(out, type, { alpha, background });
@@ -247,8 +230,7 @@ export async function renderExport({ w, h, type, quality, precision = false, dit
     return (await import("../formats/formats.js")).pdfFromCanvases(pages, { ...pdfOptions, quality: quality ?? .9, background }).catch(() => null);
   }
   if(type === "image/tiff") return (await import("../formats/professional-formats.js")).tiffFromCanvas(out, keepP3 ? "display-p3" : "srgb");
-  const blob = await new Promise(res => out.toBlob(res, type, quality));
-  return keepP3 ? (await import("../formats/icc-embed.js")).ensureIcc(blob, "display-p3") : blob;
+  return canvasToBlob(out, type, quality, { space: keepP3 ? "display-p3" : "srgb" });
 }
 /* Página del PDF (la elige el diálogo de exportar) */
 let pdfOptions = { page: "image", orientation: "auto", margin: 0 };

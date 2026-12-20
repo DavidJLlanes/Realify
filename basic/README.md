@@ -14,11 +14,19 @@ basic/
 ├─ css/   tokens.css · shell.css (colocación) · controls.css (aspecto de los mandos)
 └─ js/
    ├─ main.js                         arranque: sólo conecta piezas
-   ├─ app/     alto (alto visible en el iPhone instalado) · store · session (original + receta + historial) · render (vista previa y final) · transformar (geometría) · files · acciones (menú) · traspaso (a Realify; mecánica en js/core/handoff.js y, en el iPhone instalado, relevo por el servidor en js/core/relevo.js + server/traspaso/) · device · pwa
+   ├─ app/     alto (alto visible en el iPhone instalado) · store · session (original + receta + historial) · render (vista previa y final) · transformar (geometría) · color (Display P3 y guardado con perfil) · files · acciones (menú) · traspaso (a Realify; mecánica en js/core/handoff.js y, en el iPhone instalado, relevo por el servidor en js/core/relevo.js + server/traspaso/) · device · pwa
    ├─ engine/  pipeline (etapas y caché) · color · tono · detalle · vineta · estilo · geometria · auto · neutra · worker      (sin DOM)
    ├─ ui/      viewport · gestos · topbar · tabbar · panel · ruler · strip · menu · bienvenida · aviso · codigo (emparejar en el iPhone) · atajos · icons · dom
    └─ tabs/    index.js (tabla de pestañas) · adjust/{params,panel}.js · crop/{params,panel,overlay}.js · looks/{panel,thumbs}.js
 ```
+
+## Color (Display P3)
+- `app/color.js` reutiliza `js/core/colorspace.js`: al abrir cada foto (`app/files.js`) mira si tiene colores fuera de sRGB y, si es así, fija el espacio
+  P3 (`setWorkSpaceOverride`). Desde ese momento todos los lienzos y `ImageData` de Basic nacen en P3 (parche global), así que el motor y la interfaz no
+  cambian. El resultado del trabajador de cálculo vuelve etiquetado con `conEspacio`.
+- Al guardar, `codificar` conserva P3 con su perfil ICC (`canvasToBlob`), salvo que se elija «Guardar en sRGB» en el menú «···» (se recuerda). El traspaso a
+  Realify Pro conserva siempre el color completo.
+- Las fotos de más de 16 MP se reducen con `reduceBySteps` (`js/core/util/canvas.js`): pasos de mitad y suavizado de calidad.
 
 ## iPhone instalado
 - **Barra de estado negra** (`apple-mobile-web-app-status-bar-style = black`): con la translúcida, iOS 26 sólo pinta la web hasta «pantalla − barra de estado» y deja abajo una franja que ningún CSS puede pintar (WebKit 301108). iOS lee el estilo sólo al añadir la app a la pantalla de inicio: tras cambiarlo hay que borrar el icono y volver a añadirlo.
@@ -34,4 +42,4 @@ basic/
 - Siempre calidad Premium, sin interruptor. Archivos ≤ 250 líneas, banner `═` en español, sin código duplicado.
 
 ## Pruebas
-`npm run test:basic` (esqueleto, alto, interfaz, ajustar, recortar, estilos, traspaso, relevo; móvil y escritorio) y `npm run verify`.
+`npm run test:basic` (esqueleto, alto, interfaz, ajustar, recortar, estilos, traspaso, relevo, color-p3; móvil y escritorio) y `npm run verify`.

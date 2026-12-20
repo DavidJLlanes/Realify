@@ -41,8 +41,14 @@ export function p3Supported(){
   return supported;
 }
 
-/** Espacio de trabajo del documento activo: "display-p3" o "srgb". */
-export const workSpace = () => (doc.colorSpace === "display-p3" && p3Supported()) ? "display-p3" : "srgb";
+/* Espacio fijado desde fuera del documento de Realify: Realify Basic no tiene `doc`, así que elige el espacio de cada foto aquí.
+   null = lo decide `doc.colorSpace`, como siempre. */
+let forced = null;
+/** Fija el espacio de trabajo ("display-p3" | "srgb"), o null para volver a seguir al documento. */
+export function setWorkSpaceOverride(space){ forced = space === "display-p3" || space === "srgb" ? space : null; }
+
+/** Espacio de trabajo activo: "display-p3" o "srgb". */
+export const workSpace = () => ((forced ?? doc.colorSpace) === "display-p3" && p3Supported()) ? "display-p3" : "srgb";
 export const isP3Doc = () => workSpace() === "display-p3";
 
 /* ── parches ─────────────────────────────────────────────────── */

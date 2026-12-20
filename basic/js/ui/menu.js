@@ -2,7 +2,7 @@
    REALIFY BASIC · MENÚ «···»
    Desplegable translúcido bajo el botón de tres puntos: abrir otra foto, guardar una copia y volver al original. Al pie, en
    pequeño, la compilación cargada y el alto de pantalla usado (diagnóstico).
-   Entradas: crearMenu(botonAncla, acciones) con acciones = [{ id, texto, icono, ver?(estado), alTocar }].
+   Entradas: crearMenu(botonAncla, acciones) con acciones = [{ id, texto (texto o función que lo devuelve), icono, ver?(estado), alTocar }].
    Salidas: { cerrar() }. Límites: se cierra al tocar fuera, con Escape o al elegir una opción.
    ═══════════════════════════════════════════════════════════════ */
 import { textoAlto } from "../app/alto.js";
@@ -21,7 +21,7 @@ export function crearMenu(ancla, acciones) {
 
   function abrir() {
     menu.replaceChildren(...acciones.filter(a => !a.ver || a.ver(leer())).map(a =>
-      h("button", { class: "menu-op", role: "menuitem", onclick: () => { cerrar(); a.alTocar(); } }, icono(a.icono), h("span", {}, a.texto))),
+      h("button", { class: "menu-op", role: "menuitem", onclick: () => { cerrar(); a.alTocar(); } }, icono(a.icono), h("span", {}, typeof a.texto === "function" ? a.texto() : a.texto))),
       h("div", { class: "menu-pie" }, `Compilación ${compilacion()} · ${textoAlto()}` + (errorMotor() ? ` · ERROR: ${errorMotor()}` : "")));
     menu.hidden = false; ancla.setAttribute("aria-expanded", "true");
   }

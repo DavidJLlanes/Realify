@@ -6,7 +6,7 @@
    Límites: sólo guarda datos sencillos; los píxeles viven en app/session.js y app/render.js, no aquí.
    ═══════════════════════════════════════════════════════════════ */
 const estado = {
-  foto: null,            // { nombre, tipo, ancho, alto } mientras haya una foto abierta
+  foto: null,            // { nombre, tipo, ancho, alto, espacio } mientras haya una foto abierta (espacio: "display-p3" | "srgb")
   version: 0,            // sube con cada cambio de la receta o de la foto
   vistaV: 0,             // sube cada vez que se repinta la vista previa
   dims: null,            // { w, h }: tamaño lógico de lo que se ve, en píxeles de la foto original (el marco entero al recortar)

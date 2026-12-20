@@ -26,7 +26,7 @@ const escenario = document.getElementById("stage");
 const escribiendo = () => document.activeElement?.matches?.("input, textarea");    // con el teclado, iOS sí debe poder mover la página
 for (const el of [escenario, document.documentElement, document.body]) el.addEventListener("scroll", () => { if ((el.scrollLeft || el.scrollTop) && !escribiendo()) el.scrollTo(0, 0); }, { passive: true });
 addEventListener("scroll", () => { if ((scrollX || scrollY) && !escribiendo()) scrollTo(0, 0); }, { passive: true });
-const guardar = async () => { if (await guardarCopia()) avisar("Copia guardada"); };
+const guardar = async () => { try { if (await guardarCopia()) avisar("Copia guardada"); } catch (e) { avisar("No se pudo guardar: " + (e?.message || e)); } };
 
 iniciarDispositivo();
 iniciarRender();

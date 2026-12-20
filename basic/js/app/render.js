@@ -9,6 +9,7 @@
    Salidas: lienzos, la geometría vigente y, en app/store.js, `vistaV` y `dims`.
    Límites: el cálculo final va a un trabajador (engine/worker.js) y la página sigue viva (se avisa con `procesando`); si no hay trabajador, se calcula en el hilo principal.
    ═══════════════════════════════════════════════════════════════ */
+import { conEspacio } from "./color.js";
 import { calcularGeo } from "../engine/geometria.js";
 import { esNeutra, esNeutraRecorte } from "../engine/neutra.js";
 import { original, receta } from "./session.js";
@@ -128,7 +129,7 @@ export async function renderFinal() {
     const datos = ctx2d(lienzo, { willReadFrequently: true }).getImageData(0, 0, lienzo.width, lienzo.height);
     if (lienzo !== o) liberar(lienzo);
     const img = await enSegundoPlano(datos, r) || aplicarReceta(datos, r, { rapido: false });
-    const c = nuevoLienzo(img.width, img.height); ctx2d(c).putImageData(img, 0, 0);
+    const c = nuevoLienzo(img.width, img.height); ctx2d(c).putImageData(conEspacio(img), 0, 0);
     return c;
   } finally { poner({ procesando: false }); }
 }
