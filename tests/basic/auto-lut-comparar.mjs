@@ -3,7 +3,8 @@
    Motor: una LUT identidad (17³) deja la foto igual (±1); los pesos de Auto con IA sobre una imagen fija coinciden con los de
    referencia (calculados con NumPy sobre los pesos originales); con escala < 1 la nitidez de la vista previa es más suave que a 1.
    Interfaz (móvil y escritorio): Auto calcula y guarda los pesos y la foto cambia; «+ LUT» carga un .cube, lo aplica y aparece en
-   la fila; mantener pulsado Comparar enseña el original y al soltar vuelve.
+   la fila; mantener pulsado Comparar enseña el original y al soltar vuelve. Protecciones (369): Auto no apaga el blanco, no hunde
+   las sombras ni tiñe el blanco y negro; la saturación de los estilos de Basic no se sale de la gama.
    Uso: node tests/basic/auto-lut-comparar.mjs (CHROME_EXE si hace falta). Salidas: OK / FALLO.
    ═══════════════════════════════════════════════════════════════ */
 import fs from "node:fs";
@@ -37,12 +38,26 @@ const m = await page.evaluate(async () => {
   const borde = () => { const q = new Uint8ClampedArray(200 * 200 * 4); for (let i = 0; i < q.length; i += 4) { const x = (i / 4) % 200; q[i] = q[i + 1] = q[i + 2] = x < 100 ? 60 : 190; q[i + 3] = 255; } return q; };
   const energia = q => { let e = 0; for (let y = 0; y < 200; y++) for (let x = 90; x < 110; x++) { const i = (y * 200 + x) * 4; e += Math.abs(q[i] - q[i + 4]); } return e; };
   const a1 = borde(), a3 = borde(); D.pasoNitidez(a1, 200, 200, { nitidez: 80 }, { escala: 1 }); D.pasoNitidez(a3, 200, 200, { nitidez: 80 }, { escala: 0.3 });
-  return { maxId, p, e1: energia(a1), e3: energia(a3) };
+  // Protecciones (fotos reales, 369): con los pesos de una paloma blanca, el blanco sigue blanco y las sombras no se hunden;
+  // una foto en blanco y negro sigue sin color; la saturación de los estilos no recorta.
+  const Q = await import("/basic/js/engine/autoia.js"), S = await import("/basic/js/engine/estilo.js"), P = await import("/basic/js/engine/pipeline.js");
+  await P.cargarAutoIA();
+  const rampa = new Uint8ClampedArray(256 * 4); for (let v = 0; v < 256; v++) { rampa[v * 4] = rampa[v * 4 + 1] = rampa[v * 4 + 2] = v; rampa[v * 4 + 3] = 255; }
+  const wPal = [1.35049, 0.02169, -1.14751], ra = new Uint8ClampedArray(rampa);
+  Q.pasoAuto(ra, { auto: 100, _w: wPal });
+  const bn = new Uint8ClampedArray(64 * 64 * 4); for (let i = 0; i < bn.length; i += 4) bn[i] = bn[i + 1] = bn[i + 2] = (i / 4) % 251, bn[i + 3] = 255;
+  Q.pasoAuto(bn, { auto: 100, _w: [1.5257, 0.01591, -1.2023] });
+  let tinte = 0; for (let i = 0; i < bn.length; i += 4) tinte = Math.max(tinte, Math.max(bn[i], bn[i + 1], bn[i + 2]) - Math.min(bn[i], bn[i + 1], bn[i + 2]));
+  let recorta = 0; for (let r = 0; r < 256; r += 15) for (let g = 0; g < 256; g += 15) for (let b = 0; b < 256; b += 15) { const o = S.saturar(r, g, b, 1.8); if (o.some(v => v < -0.5 || v > 255.5)) recorta++; }
+  return { maxId, p, e1: energia(a1), e3: energia(a3), blanco: ra[255 * 4], s32: ra[32 * 4], tinte, recorta };
 });
 exige(m.maxId <= 1, "LUT identidad: cambia la foto en " + m.maxId);
 const REF = [1.5993, 1.3167, -1.3433];
 console.log("pesos Auto (prueba):", m.p.map(v => v.toFixed(4)).join(", "));
 exige(m.p.every((v, i) => Math.abs(v - REF[i]) < 0.02), "pesos de Auto distintos de la referencia " + m.p + " vs " + REF);
+exige(m.blanco >= 250 && m.s32 >= 12, "Auto: blanco " + m.blanco + " (≥250) y gris 32 → " + m.s32 + " (≥12)");
+exige(m.tinte <= 2, "Auto: una foto en blanco y negro coge color " + m.tinte);
+exige(m.recorta === 0, "saturación de los estilos: " + m.recorta + " colores se salen de la gama");
 exige(m.e3 < m.e1, "la nitidez de la vista previa reducida debe ser más suave " + [m.e3, m.e1]);
 if (errs.length) fallos.push("errores (motor): " + errs.join(" | "));
 await cerrar();

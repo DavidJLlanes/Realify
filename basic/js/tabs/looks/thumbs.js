@@ -5,6 +5,7 @@
    Límites: sin interfaz; cada miniatura cuesta unos milisegundos, por eso quien la pide las reparte por fotogramas.
    ═══════════════════════════════════════════════════════════════ */
 import { applyCubeLutPreciso } from "../../../../js/filters/lut/engine.js";
+import { saturar } from "../../engine/estilo.js";
 
 export function crearMiniaturas(fuente, S, { LOOKS, applyLook }) {
   const base = Object.assign(document.createElement("canvas"), { width: S, height: S }), lado = Math.min(fuente.width, fuente.height);
@@ -17,7 +18,7 @@ export function crearMiniaturas(fuente, S, { LOOKS, applyLook }) {
       if (i < 0) return base;
       if (cache.has(i)) return cache.get(i);
       const img = new ImageData(new Uint8ClampedArray(datos.data), S, S);
-      applyLook(img.data, LOOKS[i]);
+      applyLook(img.data, LOOKS[i], { saturar });
       const c = Object.assign(document.createElement("canvas"), { width: S, height: S });
       c.getContext("2d").putImageData(img, 0, 0); cache.set(i, c); return c;
     },

@@ -30,9 +30,12 @@ Las fases 1 a 20 están hechas o evaluadas; lo que sigue son los restos de cada 
 - [x] Botón de comparar con el original (mantener pulsado o tecla C) en Basic (2.5.0, 368).
 - [x] Nitidez calculada para el tamaño final (2.5.0, 368).
 - [x] Vista previa de Basic según pantalla y memoria (1200–2400 px) (2.5.0, 368).
-- [ ] Validar Auto con IA y los estilos con fotos REALES del titular (pendiente de que las mande). Revisión automática hecha con una foto:
-      los estilos vivos (Neón nocturno, Technicolor, Velvia, Cianotipo, Grafiti, Pop art y Paisaje vívido) saturan un canal en el 8–21 %
-      de la foto; confirmar con fotos reales si se suavizan.
+- [x] Auto con IA y estilos revisados con 16 fotos reales del titular (2.5.1, 369): protección de sombras, blancos, blanco y negro y
+      saturación en Auto; saturación sin recorte en los estilos de Basic.
+- [ ] Estilos vivos sobre fotos ya muy claras (Kodak clásico, Technicolor, Neón, Grafiti, Paisaje vívido): la curva de contraste aún
+      quema cielos y piedra clara (hasta un 25 % en la foto del campo a contraluz). Posible hombro en las curvas en Basic; decidir con el titular.
+- [ ] Auto con IA oscurece y calienta algunas fotos muy claras (mujer en el campo: luz 181 → 166, hierba más naranja): es el criterio
+      del modelo; se ajusta con la regla de Auto.
 
 **Depende del titular**
 - [x] Receptor de informes de error instalado en el VPS (fase 18, 5 oct 2026): servicio `informe` activo, nginx con

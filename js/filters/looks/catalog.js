@@ -236,12 +236,14 @@ function lutsFor(look){
   };
 }
 
-export function applyLook(data, look){
+/* `saturar` (opcional): sustituye la saturación HSL por otra (Realify Basic usa una que conserva la luz y no recorta). */
+export function applyLook(data, look, { saturar = null } = {}){
   const L = lutsFor(look);
   const split = look.split ? { sh: look.split.sh ? hexRgb(look.split.sh) : null, hi: look.split.hi ? hexRgb(look.split.hi) : null, k: look.split.k, duo: look.split.k >= .85 } : null;
   for(let i = 0; i < data.length; i += 4){
     let r = L.master[L.r[data[i]]], g = L.master[L.g[data[i+1]]], b = L.master[L.b[data[i+2]]];
-    if(look.sat){
+    if(look.sat && saturar){ const o = saturar(r, g, b, 1 + look.sat / 100); r = o[0]; g = o[1]; b = o[2]; }
+    else if(look.sat){
       let [h, s, l] = rgbToHsl(r, g, b);
       s = Math.max(0, Math.min(1, s * (1 + look.sat / 100)));
       [r, g, b] = hslToRgb(h, s, l);

@@ -664,7 +664,8 @@
   "basic/js/engine/estilo.js": [
    "cargarEstilos",
    "pasoEstilo",
-   "registrarLut"
+   "registrarLut",
+   "saturar"
   ],
   "basic/js/engine/geometria.js": [
    "RATIOS",
@@ -5850,8 +5851,10 @@
   "basic/js/engine/autoia.js": [
    "URL_AUTO",
    "cargarAutoIA",
+   "esMonocroma",
    "hayAuto",
-   "pasoAuto"
+   "pasoAuto",
+   "proteger"
   ],
   "js/ai/autolut.js": [
    "cargarAutoLut",

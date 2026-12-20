@@ -24,7 +24,8 @@ export const basicTopic = { id:"basic", title:"Realify Basic (la app sencilla)",
         <li id="basic-auto"><b>Auto con IA.</b> «Auto» mira la foto con una red neuronal pequeña (entrenada con fotos retocadas por
           expertos) y le aplica una tabla de color hecha para ella: exposición, contraste y color. La regla de Auto ajusta su intensidad
           y el resto de ajustes trabajan encima. La primera vez descarga el modelo (menos de 1 MB); sin conexión esa primera vez, se usa
-          el Auto clásico, que rellena los deslizadores.</li>
+          el Auto clásico, que rellena los deslizadores. Respeta el negro y el blanco de la foto, no tiñe el blanco y negro y apenas
+          satura los colores que ya son intensos.</li>
         <li id="basic-lut"><b>LUT (.cube).</b> En Estilos, <b>+ LUT</b> carga una tabla de color de Lightroom, Photoshop, DaVinci
           Resolve o Capture One. Queda guardada en este navegador con su miniatura, con intensidad como cualquier estilo; la <b>×</b> la
           quita.</li>
