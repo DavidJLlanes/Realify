@@ -37,6 +37,7 @@ const once = (key, make) => { if(!loaded.has(key)) loaded.set(key, make().catch(
 export const avifEncoder = () => once("avif-enc", async () => (await import("../../vendor/avif/avif_enc.js")).default({ noInitialRun: true }));
 export const avifDecoder = () => once("avif-dec", async () => (await import("../../vendor/avif/avif_dec.js")).default({ noInitialRun: true }));
 export const jxlEncoder  = () => once("jxl-enc",  async () => (await import("../../vendor/jxl/jxl_enc.js")).default({ noInitialRun: true }));
+export const mozjpegEncoder = () => once("mozjpeg-enc", async () => (await import("../../vendor/mozjpeg/mozjpeg_enc.js")).default({ noInitialRun: true }));
 export const jxlDecoder  = () => once("jxl-dec",  async () => (await import("../../vendor/jxl/jxl_dec.js")).default({ noInitialRun: true }));
 
 /** Megapíxeles que un códec admite sin agotar la memoria (el codificador
@@ -103,6 +104,21 @@ export async function encodeAvifDeep({ data, channels, width, height }, bits, { 
   if(!out) throw new Error("No se pudo codificar en AVIF de " + bits + " bits");
   const bytes = new Uint8Array(out); tagAvifColor(bytes, space);
   return new Blob([bytes], { type: "image/avif" });
+}
+
+/* ── JPEG con MozJPEG ────────────────────────────────────────── */
+
+/** RGBA de 8 bits → JPEG con MozJPEG (js/vendor/mozjpeg). `quality` 0–1 como en toBlob. Con calidad ≥ 0,9 el color va a resolución
+    completa (4:4:4); por debajo, a la mitad (4:2:0), como hace cualquier cámara. Progresivo y con Huffman optimizado. */
+export async function encodeMozJpeg(rgba, width, height, { quality = 0.92 } = {}){
+  const m = await mozjpegEncoder(), q = Math.max(1, Math.min(100, Math.round(quality * 100)));
+  const out = m.encode(rgba, width, height, {
+    quality: q, baseline: false, arithmetic: false, progressive: true, optimize_coding: true, smoothing: 0,
+    color_space: 3, quant_table: 3, trellis_multipass: false, trellis_opt_zero: false, trellis_opt_table: false, trellis_loops: 1,
+    auto_subsample: false, chroma_subsample: q >= 90 ? 1 : 2, separate_chroma_quality: false, chroma_quality: q
+  });
+  if(!out) throw new Error("No se pudo codificar el JPEG con MozJPEG");
+  return new Blob([new Uint8Array(out)], { type: "image/jpeg" });
 }
 
 /* ── JPEG XL ─────────────────────────────────────────────────── */

@@ -113,7 +113,7 @@ function enSegundoPlano(img, receta) {
     w.onmessage = e => fin(e.data.error ? null : e.data.img);
     w.onerror = () => fin(null);
     const copia = new ImageData(new Uint8ClampedArray(img.data), img.width, img.height);
-    w.postMessage({ img: copia, receta }, [copia.data.buffer]);
+    w.postMessage({ img: copia, receta, p3: copia.colorSpace === "display-p3" }, [copia.data.buffer]);
   });
 }
 

@@ -11,6 +11,17 @@ que las entradas se agrupan por fecha.
 
 - **Auditoría de seguridad y errores (tras la 364)**: relevo de fotos (`server/traspaso/traspaso.py`) más robusto: tope global de códigos fallidos (300/h entre todas las IP, contra probar códigos desde muchas direcciones), `Content-Length` no numérico → 400 en vez de excepción, y 60 s de tiempo máximo por conexión. `npm run verify` vuelve a pasar (línea base al día con `errorMotor`, `liberar` y el renombrado a `local-contrast.js`).
 
+### 2.4.0 (compilación 367) · Motor de revelado de Basic: más precisión, mejor orden y mejor exportación
+- **Precisión entre pasos**: color → luces y sombras → contraste → viñeta se calculan en luz lineal y coma flotante y la foto se redondea a 8 bits **una sola vez**, con tramado (`basic/js/engine/lineal.js`). Error máximo frente a un cálculo sin redondeos: de 1,75 a 0,95 niveles; menos bandas en cielos y degradados.
+- **Luces recuperables**: lo que la exposición pasa del blanco se conserva hasta «Luces altas», que lo recupera con su color (antes quedaba gris); si al final algo sigue por encima, un hombro suave lo comprime en vez de recortarlo.
+- **Orden de revelado**: reducir ruido es lo primero (antes iba después del color y las luces, que ya habían amplificado el ruido); definición y nitidez, lo último.
+- **Luces y sombras locales a dos escalas** (entorno amplio y medio, ambos con filtro guiado): la corrección sigue la forma de la escena sin aplanarla.
+- **Reducir ruido nuevo** (`js/filters/library/denoise-engine.js`): luminancia y color por separado; el color con un filtro guiado conjunto amplio (sin halos de color) y la luminancia con un umbral que sale del ruido medido en la foto (Immerkær). En la prueba: −42 % de ruido conservando el 99 % del borde.
+- **Display P3**: saturación e intensidad en OKLab con las primarias reales de la foto en Basic y en Vibrance Premium de Pro; luminancias con coeficientes de P3.
+- **Exportar mejor**: al reducir, último paso Lanczos-3 en luz lineal (`js/core/util/lanczos.js`, en `reduceBySteps`: exportaciones de Pro a otro tamaño y fotos de más de 16 MP en Basic); los JPEG se codifican con **MozJPEG** (`js/vendor/mozjpeg`, ≈ 250 KB bajo demanda): progresivo, Huffman optimizado y color 4:4:4 con calidad ≥ 90. Si no cabe en memoria o falla, el codificador del navegador.
+- **Código compartido**: `applyColorMap` (opción `lin`), `applyBCPremium` y `applyShadowsHighlightsPremium` (opciones `lineal` y `p3`) y `vineteaLineal`; sin esas opciones, Pro hace exactamente lo de antes (la prueba de humo de `verify` sale equivalente).
+- Prueba nueva: `tests/basic/calidad-motor.mjs` (en `npm run test:basic`).
+
 ### 2.3.0 (compilación 366) · Nitidez y color en iPhone
 - **Fotos de iPhone a su resolución**: al abrir una foto en un móvil o tableta, el lado largo máximo sube de 2400 a 4096 px, con un tope de 12,6 megapíxeles de área (Safari no dibuja lienzos de más de unos 16,7 MP). Una foto de 12 MP ya no se reduce; una de 48 MP se abre a 4096 × 3072. Apilado, escáner de documentos y el resto de funciones mantienen su límite (`docSizeLimit` con la opción `photo`).
 - **Color Display P3 sin umbral alto**: un documento pasa a P3 en cuanto la foto tiene 3 píxeles fuera de sRGB en una miniatura de 384 px (antes hacía falta el 0,2 %, y las fotos de iPhone con pocos colores vivos se recortaban a sRGB).

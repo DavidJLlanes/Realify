@@ -648,8 +648,9 @@
    "medirAuto"
   ],
   "basic/js/engine/color.js": [
-   "hayColor",
-   "pasoColor"
+   "LUMA_P3",
+   "aLineal8",
+   "hayColor"
   ],
   "basic/js/engine/detalle.js": [
    "hayDefinicion",
@@ -1152,6 +1153,7 @@
    "installColorSpace",
    "isP3Doc",
    "p3Supported",
+   "setWorkSpaceOverride",
    "toP3Css",
    "toSrgbCanvas",
    "workSpace"
@@ -1310,7 +1312,8 @@
    "nextTask"
   ],
   "js/core/util/canvas.js": [
-   "readPixels"
+   "readPixels",
+   "reduceBySteps"
   ],
   "js/core/util/color.js": [
    "hslToRgb",
@@ -1585,6 +1588,7 @@
   "js/editor/adjust/premiumcolor.js": [
    "DEC",
    "applyColorMap",
+   "enc01",
    "toLab",
    "toRgb"
   ],
@@ -4296,6 +4300,7 @@
    "vendorRects"
   ],
   "js/io/export/export-utils.js": [
+   "canvasToBlob",
    "safeWebFilename",
    "sanitizeFilename"
   ],
@@ -4356,9 +4361,11 @@
    "encodeAvif8",
    "encodeAvifDeep",
    "encodeJxl",
+   "encodeMozJpeg",
    "estimateCodec",
    "jxlDecoder",
    "jxlEncoder",
+   "mozjpegEncoder",
    "qualityWord",
    "sampleCrops",
    "tagAvifColor",

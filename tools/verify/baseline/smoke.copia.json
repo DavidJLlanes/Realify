@@ -1,47 +1,47 @@
 {
  "label": "actual",
  "root": "/home/claude/realify",
- "generated": "2026-11-26T16:57:52.481Z",
+ "generated": "2026-12-20T11:00:49.650Z",
  "desktop": {
   "loadErrors": [],
   "perf": {
    "runs": [
     {
-     "readyMs": 3608,
+     "readyMs": 1046,
      "requests": 250,
      "jsRequests": 237,
      "cssRequests": 12,
-     "jsBytes": 2180300,
+     "jsBytes": 2191724,
      "cssBytes": 180310,
-     "transferBytes": 902214,
-     "domContentLoaded": 1629,
+     "transferBytes": 906266,
+     "domContentLoaded": 955,
+     "fcp": 1024
+    },
+    {
+     "readyMs": 814,
+     "requests": 250,
+     "jsRequests": 237,
+     "cssRequests": 12,
+     "jsBytes": 2191810,
+     "cssBytes": 180310,
+     "transferBytes": 906309,
+     "domContentLoaded": 749,
      "fcp": null
     },
     {
-     "readyMs": 2079,
+     "readyMs": 816,
      "requests": 250,
      "jsRequests": 237,
      "cssRequests": 12,
-     "jsBytes": 2180300,
+     "jsBytes": 2191724,
      "cssBytes": 180310,
-     "transferBytes": 902214,
-     "domContentLoaded": 761,
+     "transferBytes": 906266,
+     "domContentLoaded": 757,
      "fcp": null
-    },
-    {
-     "readyMs": 2031,
-     "requests": 250,
-     "jsRequests": 237,
-     "cssRequests": 12,
-     "jsBytes": 2180111,
-     "cssBytes": 180310,
-     "transferBytes": 902111,
-     "domContentLoaded": 1056,
-     "fcp": 528
     }
    ],
-   "medianReadyMs": 2079,
-   "medianTransferBytes": 902214
+   "medianReadyMs": 816,
+   "medianTransferBytes": 906266
   },
   "vendorAtStart": {
    "heic2any": "undefined",
@@ -2999,8 +2999,8 @@
    "menuHash": "67e4512cce03fe77"
   },
   "screens": {
-   "welcome": "09c76b4acb4b9aca",
-   "withImage": "bc0c34b0f3e6706c"
+   "welcome": "22b179fde2f3ebd7",
+   "withImage": "863a13d54186cc66"
   },
   "opened": true,
   "afterOpen": {
@@ -3904,7 +3904,7 @@
     "layers": 4,
     "active": "Capa 5",
     "activeType": "raster",
-    "hash": "ea5bbd1c09c2edfc",
+    "hash": "646b37aabfd3c32e",
     "selection": true,
     "selSum": 0,
     "view": {
@@ -3923,7 +3923,7 @@
     "layers": 4,
     "active": "Capa 5",
     "activeType": "raster",
-    "hash": "c9f7f130051023ef",
+    "hash": "e8954c702437660a",
     "selection": true,
     "selSum": 0,
     "view": {
@@ -3942,7 +3942,7 @@
     "layers": 4,
     "active": "Capa 5",
     "activeType": "raster",
-    "hash": "e7dc73b2aa86e46e",
+    "hash": "6ff1c57cfd7aa59c",
     "selection": true,
     "selSum": 0,
     "view": {
@@ -3961,7 +3961,7 @@
     "layers": 4,
     "active": "Capa 5",
     "activeType": "raster",
-    "hash": "82e55764dc044e55",
+    "hash": "3260d146240f833e",
     "selection": true,
     "selSum": 0,
     "view": {
@@ -4132,7 +4132,7 @@
     "layers": 6,
     "active": "Dodge & Burn",
     "activeType": "raster",
-    "hash": "e08e43ad86ae5731",
+    "hash": "e914313c4a714ee7",
     "selection": false,
     "selSum": 0,
     "view": {
@@ -4151,7 +4151,7 @@
     "layers": 6,
     "active": "Dodge & Burn",
     "activeType": "raster",
-    "hash": "8c39e125da48d60b",
+    "hash": "c4dff1f85daa1aa7",
     "selection": false,
     "selSum": 0,
     "view": {
@@ -4170,7 +4170,7 @@
     "layers": 6,
     "active": "Dodge & Burn",
     "activeType": "raster",
-    "hash": "8c39e125da48d60b",
+    "hash": "c4dff1f85daa1aa7",
     "selection": false,
     "selSum": 0,
     "view": {
@@ -4189,7 +4189,7 @@
     "layers": 6,
     "active": "Dodge & Burn",
     "activeType": "raster",
-    "hash": "8c39e125da48d60b",
+    "hash": "c4dff1f85daa1aa7",
     "selection": false,
     "selSum": 0,
     "view": {
@@ -4208,7 +4208,7 @@
     "layers": 6,
     "active": "Dodge & Burn",
     "activeType": "raster",
-    "hash": "8c39e125da48d60b",
+    "hash": "c4dff1f85daa1aa7",
     "selection": false,
     "selSum": 0,
     "view": {
@@ -4227,7 +4227,7 @@
     "layers": 6,
     "active": "Dodge & Burn",
     "activeType": "raster",
-    "hash": "8c39e125da48d60b",
+    "hash": "c4dff1f85daa1aa7",
     "selection": false,
     "selSum": 0,
     "view": {
@@ -4246,7 +4246,7 @@
     "layers": 6,
     "active": "Dodge & Burn",
     "activeType": "raster",
-    "hash": "8c39e125da48d60b",
+    "hash": "c4dff1f85daa1aa7",
     "selection": false,
     "selSum": 0,
     "view": {
@@ -4266,7 +4266,7 @@
     "layers": 6,
     "active": "Dodge & Burn",
     "activeType": "raster",
-    "hash": "8c39e125da48d60b",
+    "hash": "c4dff1f85daa1aa7",
     "selection": false,
     "selSum": 0,
     "view": {
@@ -4285,7 +4285,7 @@
     "layers": 6,
     "active": "Dodge & Burn",
     "activeType": "raster",
-    "hash": "8c39e125da48d60b",
+    "hash": "c4dff1f85daa1aa7",
     "selection": false,
     "selSum": 0,
     "view": {
@@ -4304,7 +4304,7 @@
     "layers": 6,
     "active": "Dodge & Burn",
     "activeType": "raster",
-    "hash": "8c39e125da48d60b",
+    "hash": "c4dff1f85daa1aa7",
     "selection": false,
     "selSum": 0,
     "view": {
@@ -4323,7 +4323,7 @@
     "layers": 6,
     "active": "Dodge & Burn",
     "activeType": "raster",
-    "hash": "8c39e125da48d60b",
+    "hash": "c4dff1f85daa1aa7",
     "selection": false,
     "selSum": 0,
     "view": {
@@ -4342,7 +4342,7 @@
     "layers": 6,
     "active": "Dodge & Burn",
     "activeType": "raster",
-    "hash": "8c39e125da48d60b",
+    "hash": "c4dff1f85daa1aa7",
     "selection": false,
     "selSum": 0,
     "view": {
@@ -4361,7 +4361,7 @@
     "layers": 6,
     "active": "Dodge & Burn",
     "activeType": "raster",
-    "hash": "8c39e125da48d60b",
+    "hash": "c4dff1f85daa1aa7",
     "selection": false,
     "selSum": 0,
     "view": {
@@ -4380,7 +4380,7 @@
     "layers": 6,
     "active": "Dodge & Burn",
     "activeType": "raster",
-    "hash": "8c39e125da48d60b",
+    "hash": "c4dff1f85daa1aa7",
     "selection": false,
     "selSum": 0,
     "view": {
@@ -4399,7 +4399,7 @@
     "layers": 6,
     "active": "Dodge & Burn",
     "activeType": "raster",
-    "hash": "8c39e125da48d60b",
+    "hash": "c4dff1f85daa1aa7",
     "selection": false,
     "selSum": 0,
     "view": {
@@ -4418,7 +4418,7 @@
     "layers": 6,
     "active": "Dodge & Burn",
     "activeType": "raster",
-    "hash": "8c39e125da48d60b",
+    "hash": "c4dff1f85daa1aa7",
     "selection": false,
     "selSum": 0,
     "view": {
@@ -4437,7 +4437,7 @@
     "layers": 6,
     "active": "Dodge & Burn",
     "activeType": "raster",
-    "hash": "8c39e125da48d60b",
+    "hash": "c4dff1f85daa1aa7",
     "selection": false,
     "selSum": 0,
     "view": {
@@ -4456,7 +4456,7 @@
     "layers": 6,
     "active": "Dodge & Burn",
     "activeType": "raster",
-    "hash": "8c39e125da48d60b",
+    "hash": "c4dff1f85daa1aa7",
     "selection": false,
     "selSum": 0,
     "view": {
@@ -4475,7 +4475,7 @@
     "layers": 6,
     "active": "Dodge & Burn",
     "activeType": "raster",
-    "hash": "8c39e125da48d60b",
+    "hash": "c4dff1f85daa1aa7",
     "selection": false,
     "selSum": 0,
     "view": {
@@ -4494,7 +4494,7 @@
     "layers": 6,
     "active": "Dodge & Burn",
     "activeType": "raster",
-    "hash": "8c39e125da48d60b",
+    "hash": "c4dff1f85daa1aa7",
     "selection": false,
     "selSum": 0,
     "view": {
@@ -4513,7 +4513,7 @@
     "layers": 6,
     "active": "Dodge & Burn",
     "activeType": "raster",
-    "hash": "8c39e125da48d60b",
+    "hash": "c4dff1f85daa1aa7",
     "selection": false,
     "selSum": 0,
     "view": {
@@ -4532,7 +4532,7 @@
     "layers": 6,
     "active": "Dodge & Burn",
     "activeType": "raster",
-    "hash": "8c39e125da48d60b",
+    "hash": "c4dff1f85daa1aa7",
     "selection": false,
     "selSum": 0,
     "view": {
@@ -4551,7 +4551,7 @@
     "layers": 6,
     "active": "Dodge & Burn",
     "activeType": "raster",
-    "hash": "8c39e125da48d60b",
+    "hash": "c4dff1f85daa1aa7",
     "selection": false,
     "selSum": 0,
     "view": {
@@ -4570,7 +4570,7 @@
     "layers": 6,
     "active": "Dodge & Burn",
     "activeType": "raster",
-    "hash": "8c39e125da48d60b",
+    "hash": "c4dff1f85daa1aa7",
     "selection": false,
     "selSum": 0,
     "view": {
@@ -4589,7 +4589,7 @@
     "layers": 6,
     "active": "Dodge & Burn",
     "activeType": "raster",
-    "hash": "8c39e125da48d60b",
+    "hash": "c4dff1f85daa1aa7",
     "selection": false,
     "selSum": 0,
     "view": {
@@ -4608,7 +4608,7 @@
     "layers": 6,
     "active": "Dodge & Burn",
     "activeType": "raster",
-    "hash": "8c39e125da48d60b",
+    "hash": "c4dff1f85daa1aa7",
     "selection": false,
     "selSum": 0,
     "view": {
@@ -4627,7 +4627,7 @@
     "layers": 6,
     "active": "Dodge & Burn",
     "activeType": "raster",
-    "hash": "8c39e125da48d60b",
+    "hash": "c4dff1f85daa1aa7",
     "selection": false,
     "selSum": 0,
     "view": {
@@ -4646,7 +4646,7 @@
     "layers": 6,
     "active": "Dodge & Burn",
     "activeType": "raster",
-    "hash": "8c39e125da48d60b",
+    "hash": "c4dff1f85daa1aa7",
     "selection": false,
     "selSum": 0,
     "view": {
@@ -4665,7 +4665,7 @@
     "layers": 6,
     "active": "Dodge & Burn",
     "activeType": "raster",
-    "hash": "8c39e125da48d60b",
+    "hash": "c4dff1f85daa1aa7",
     "selection": false,
     "selSum": 0,
     "view": {
@@ -4684,7 +4684,7 @@
     "layers": 6,
     "active": "Dodge & Burn",
     "activeType": "raster",
-    "hash": "8c39e125da48d60b",
+    "hash": "c4dff1f85daa1aa7",
     "selection": false,
     "selSum": 0,
     "view": {
@@ -4703,7 +4703,7 @@
     "layers": 6,
     "active": "Dodge & Burn",
     "activeType": "raster",
-    "hash": "8c39e125da48d60b",
+    "hash": "c4dff1f85daa1aa7",
     "selection": false,
     "selSum": 0,
     "view": {
@@ -4722,7 +4722,7 @@
     "layers": 7,
     "active": "Dodge & Burn copia",
     "activeType": "raster",
-    "hash": "8c39e125da48d60b",
+    "hash": "c4dff1f85daa1aa7",
     "selection": false,
     "selSum": 0,
     "view": {
@@ -4741,7 +4741,7 @@
     "layers": 6,
     "active": "Dodge & Burn",
     "activeType": "raster",
-    "hash": "8c39e125da48d60b",
+    "hash": "c4dff1f85daa1aa7",
     "selection": false,
     "selSum": 0,
     "view": {
@@ -4760,7 +4760,7 @@
     "layers": 7,
     "active": "Dodge & Burn copia",
     "activeType": "raster",
-    "hash": "8c39e125da48d60b",
+    "hash": "c4dff1f85daa1aa7",
     "selection": false,
     "selSum": 0,
     "view": {
@@ -4779,7 +4779,7 @@
     "layers": 7,
     "active": "Dodge & Burn copia",
     "activeType": "raster",
-    "hash": "8c39e125da48d60b",
+    "hash": "c4dff1f85daa1aa7",
     "selection": true,
     "selSum": 27540000,
     "view": {
@@ -4798,7 +4798,7 @@
     "layers": 7,
     "active": "Dodge & Burn copia",
     "activeType": "raster",
-    "hash": "8c39e125da48d60b",
+    "hash": "c4dff1f85daa1aa7",
     "selection": false,
     "selSum": 0,
     "view": {
@@ -4817,7 +4817,7 @@
     "layers": 7,
     "active": "Dodge & Burn copia",
     "activeType": "raster",
-    "hash": "8c39e125da48d60b",
+    "hash": "c4dff1f85daa1aa7",
     "selection": false,
     "selSum": 0,
     "view": {
@@ -4836,7 +4836,7 @@
     "layers": 7,
     "active": "Dodge & Burn copia",
     "activeType": "raster",
-    "hash": "8c39e125da48d60b",
+    "hash": "c4dff1f85daa1aa7",
     "selection": false,
     "selSum": 0,
     "view": {
@@ -4855,7 +4855,7 @@
     "layers": 7,
     "active": "Dodge & Burn copia",
     "activeType": "raster",
-    "hash": "8c39e125da48d60b",
+    "hash": "c4dff1f85daa1aa7",
     "selection": false,
     "selSum": 0,
     "view": {
@@ -4874,7 +4874,7 @@
     "layers": 7,
     "active": "Dodge & Burn copia",
     "activeType": "raster",
-    "hash": "8c39e125da48d60b",
+    "hash": "c4dff1f85daa1aa7",
     "selection": false,
     "selSum": 0,
     "view": {
@@ -4893,7 +4893,7 @@
     "layers": 7,
     "active": "Dodge & Burn copia",
     "activeType": "raster",
-    "hash": "8c39e125da48d60b",
+    "hash": "c4dff1f85daa1aa7",
     "selection": false,
     "selSum": 0,
     "view": {
@@ -4944,20 +4944,20 @@
  "mobile": {
   "loadErrors": [],
   "perf": {
-   "readyMs": 2446,
+   "readyMs": 958,
    "requests": 250,
    "jsRequests": 237,
    "cssRequests": 12,
-   "jsBytes": 2180300,
+   "jsBytes": 2191810,
    "cssBytes": 180310,
-   "transferBytes": 902214,
-   "domContentLoaded": 995,
-   "fcp": null
+   "transferBytes": 906309,
+   "domContentLoaded": 883,
+   "fcp": 924
   },
   "screens": {
-   "welcome": "22ada4f08d4a35bc",
-   "withImage": "457bad4f68c2990a",
-   "drawer": "6ce95a3c4c40024e"
+   "welcome": "91ef30ec22a9fda0",
+   "withImage": "bb1139b9224bfddd",
+   "drawer": "65eb87247ee25335"
   },
   "opened": true,
   "drawer": true,

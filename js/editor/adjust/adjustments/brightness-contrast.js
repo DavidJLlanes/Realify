@@ -331,7 +331,10 @@ export function applyBCPremium(data, w, h, p){
   const brightness = +p.brightness || 0, contrast = +p.contrast || 0;
   if(!brightness && !contrast) return;
   bcTables();
-  const n = w * h, toLin = _toLin, toSrgb = _toSrgb;
+  /* p.lineal: `data` es un Float32Array RGBA en luz LINEAL (Realify Basic encadena así los ajustes, sin volver a 8 bits entre
+     uno y otro): se lee y se escribe en coma flotante, sin codificar ni tramar. p.p3: coeficientes de luminancia de Display P3. */
+  const lineal = !!p.lineal, n = w * h, toLin = lineal ? null : _toLin, toSrgb = _toSrgb;
+  const [wr, wg, wb] = p.p3 ? [0.22897456, 0.69173852, 0.07928691] : [0.2126, 0.7152, 0.0722];
   /* «Norma» de cada color: media de potencias (Σc³/Σc²), entre la
      luminancia y el canal máximo. La curva se aplica a ella y R, G y B
      se escalan por igual: se conservan tono Y saturación, y un color
@@ -344,7 +347,7 @@ export function applyBCPremium(data, w, h, p){
   const Ns = new Float32Array(n), Ls = new Float32Array(n);
   let psum = 0, pn = 0;
   for(let i = 0, j = 0; j < n; i += 4, j++){
-    const r = toLin[data[i]], g = toLin[data[i + 1]], b = toLin[data[i + 2]];
+    const r = lineal ? Math.max(0, data[i]) : toLin[data[i]], g = lineal ? Math.max(0, data[i + 1]) : toLin[data[i + 1]], b = lineal ? Math.max(0, data[i + 2]) : toLin[data[i + 2]];
     const q2 = r * r + g * g + b * b;
     const N = q2 > 0 ? (r * r * r + g * g * g + b * b * b) / q2 : 0;
     Ns[j] = N; const L = y2l(N); Ls[j] = L;
@@ -377,18 +380,19 @@ export function applyBCPremium(data, w, h, p){
     }
     L2 = L2 < 0 ? 0 : L2 > 1 ? 1 : L2;
     const N = Ns[j], N2 = l2y(L2);
-    let rr = toLin[data[i]], gg = toLin[data[i + 1]], bb = toLin[data[i + 2]];
+    let rr = lineal ? data[i] : toLin[data[i]], gg = lineal ? data[i + 1] : toLin[data[i + 1]], bb = lineal ? data[i + 2] : toLin[data[i + 2]];
     if(N <= 1e-7){ rr = gg = bb = N2; }
     else {
       const m = N2 / N;
       rr *= m; gg *= m; bb *= m;
       if(chroma !== 1){
-        const y = 0.2126 * rr + 0.7152 * gg + 0.0722 * bb;
+        const y = wr * rr + wg * gg + wb * bb;
         rr = y + (rr - y) * chroma; gg = y + (gg - y) * chroma; bb = y + (bb - y) * chroma;
       }
       const mx = rr > gg ? (rr > bb ? rr : bb) : (gg > bb ? gg : bb);
       if(mx > 1){ gamutMap(rr, gg, bb); rr = _gm[0]; gg = _gm[1]; bb = _gm[2]; }
     }
+    if(lineal){ data[i] = rr; data[i + 1] = gg; data[i + 2] = bb; continue; }
     let hh = Math.imul(j + 0x632be5ab, 0x9e3779b1);
     hh ^= hh >>> 15; hh = Math.imul(hh, 0x85ebca77); hh ^= hh >>> 13;
     data[i]     = toSrgb[(rr <= 0 ? 0 : rr >= 1 ? 1 : rr) * 65535 + 0.5 | 0] + ((hh & 255) + 0.5) / 256 - 0.5;
@@ -417,11 +421,11 @@ export function applyShadowsHighlightsPremium(data, w, h, p, scale = 1){
   const sa = (+p.shadows || 0) / 100, ha = (+p.highlights || 0) / 100;
   if(!sa && !ha) return;
   bcTables();
-  const n = w * h, toLin = _toLin, toSrgb = _toSrgb;
+  const lineal = !!p.lineal, n = w * h, toLin = lineal ? null : _toLin, toSrgb = _toSrgb;   // p.lineal: ver applyBCPremium
   // Canvas/ImageData devuelve componentes P3 en documentos de ese espacio.
   // Su luminancia usa otros coeficientes que sRGB; mezclarlos desplaza los
   // pesos tonales y, al abrir sombras saturadas, se percibe como un tinte.
-  const [wr, wg, wb] = doc.colorSpace === "display-p3" ? [0.22897456, 0.69173852, 0.07928691] : [0.2126, 0.7152, 0.0722];
+  const [wr, wg, wb] = (p.p3 ?? doc.colorSpace === "display-p3") ? [0.22897456, 0.69173852, 0.07928691] : [0.2126, 0.7152, 0.0722];
   const NT = 8192, YL = new Float32Array(NT + 1), LY = new Float32Array(NT + 1);
   for(let i = 0; i <= NT; i++){ const q = i / NT; YL[i] = yToL(q * q); LY[i] = lToY(q); }
   const y2l = y => { const f = Math.sqrt(y < 0 ? 0 : y > 1 ? 1 : y) * NT, k = f | 0; return k >= NT ? YL[NT] : YL[k] + (YL[k + 1] - YL[k]) * (f - k); };
@@ -430,7 +434,7 @@ export function applyShadowsHighlightsPremium(data, w, h, p, scale = 1){
   // lo mismo que en el modo normal y un cielo azul no cuenta como más claro.
   const Ns = new Float32Array(n), Ls = new Float32Array(n);
   for(let i = 0, j = 0; j < n; i += 4, j++){
-    const Y = wr * toLin[data[i]] + wg * toLin[data[i + 1]] + wb * toLin[data[i + 2]];
+    const Y = lineal ? wr * Math.max(0, data[i]) + wg * Math.max(0, data[i + 1]) + wb * Math.max(0, data[i + 2]) : wr * toLin[data[i]] + wg * toLin[data[i + 1]] + wb * toLin[data[i + 2]];
     Ns[j] = Y; Ls[j] = y2l(Y);
   }
   const rad = Math.max(2, Math.round((+p.radius || 60) * scale));
@@ -448,7 +452,7 @@ export function applyShadowsHighlightsPremium(data, w, h, p, scale = 1){
     let L2 = b2 + (L - bL) * k;
     L2 = L2 < 0 ? 0 : L2 > 1 ? 1 : L2;
     const N = Ns[j], N2 = l2y(L2);
-    let rr = toLin[data[i]], gg = toLin[data[i + 1]], bb = toLin[data[i + 2]];
+    let rr = lineal ? data[i] : toLin[data[i]], gg = lineal ? data[i + 1] : toLin[data[i + 1]], bb = lineal ? data[i + 2] : toLin[data[i + 2]];
     if(N <= 1e-7){ rr = gg = bb = N2; }
     else {
       const wanted = N2 / N;
@@ -459,6 +463,7 @@ export function applyShadowsHighlightsPremium(data, w, h, p, scale = 1){
       const m = Math.min(wanted, mx > 0 ? 1 / mx : wanted);
       rr *= m; gg *= m; bb *= m;
     }
+    if(lineal){ data[i] = rr; data[i + 1] = gg; data[i + 2] = bb; continue; }
     let hh = Math.imul(j + 0x632be5ab, 0x9e3779b1);
     hh ^= hh >>> 15; hh = Math.imul(hh, 0x85ebca77); hh ^= hh >>> 13;
     data[i]     = toSrgb[(rr <= 0 ? 0 : rr >= 1 ? 1 : rr) * 65535 + 0.5 | 0] + ((hh & 255) + 0.5) / 256 - 0.5;

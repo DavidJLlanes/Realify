@@ -29,7 +29,7 @@ export function vibrance(opts = {}){
     previewLimit: 6e5,
     compute(data, w, h){
       // Premium 👑: saturación y vibrance en OKLab (motor compartido con Realify Basic), luz lineal, mapeo de gama y tramado.
-      if(p.premium){ vibrancePremium(data, p, { fast: w * h < doc.w * doc.h * 0.98 }); return; }
+      if(p.premium){ vibrancePremium(data, p, { fast: w * h < doc.w * doc.h * 0.98, p3: doc.colorSpace === "display-p3" }); return; }
       const vib = p.vibrance / 100, sat = p.saturation / 100;
       if(!vib && !sat) return;
       for(let i = 0; i < data.length; i += 4){

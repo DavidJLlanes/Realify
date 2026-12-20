@@ -1,53 +1,80 @@
 /* ═══════════════════════════════════════════════════════════════
    REALIFY BASIC · MOTOR · CADENA DE EDICIÓN
-   Aplica la receta de ajustes en el orden de revelado, en ocho etapas: estilo (un look prediseñado, con su intensidad) → color (punto negro, balance de blancos, exposición,
-   saturación, intensidad) → luces y sombras → contraste y brillo → ruido → definición → nitidez → viñeta. Siempre calidad Premium.
-   aplicarReceta calcula la imagen entera en su sitio (resultado final). crearCadena(base) es para la vista previa en vivo: guarda
-   el resultado de cada etapa y, al mover un deslizador, sólo recalcula esa etapa y las siguientes.
-   Entradas: aplicarReceta(imageData, receta, { rapido }) · crearCadena(imageData) → { render(receta, { rapido }) }.
-   Salidas: aplicarReceta devuelve el mismo imageData; render devuelve un ImageData que no se debe modificar.
-   Límites: sin DOM. rapido sólo acelera el paso de color (tabla 33³) para la vista previa; el resultado final no lo usa.
+   Aplica la receta en el orden de revelado de un editor de fotos:
+     1. ruido (sobre la foto tal cual llega: si se limpiara después, los ajustes de tono ya habrían amplificado el ruido)
+     2. estilo (un look prediseñado, con su intensidad)
+     3–6. color → luces y sombras → contraste y brillo → viñeta, en luz LINEAL y COMA FLOTANTE (Float32Array): ningún redondeo entre
+        ellos y lo que pase del blanco se conserva hasta el final
+     7. vuelta a 8 bits, una sola vez, con hombro suave y tramado (lineal.js)
+     8. definición y 9. nitidez, al final: el enfoque es lo último que se hace, sobre la imagen ya terminada.
+   aplicarReceta calcula la imagen entera (resultado final). crearCadena(base) es para la vista previa en vivo: guarda el resultado de
+   cada etapa y, al mover un deslizador, sólo recalcula esa etapa y las siguientes.
+   Entradas: aplicarReceta(imageData, receta, { rapido, p3 }) · crearCadena(imageData) → { render(receta, { rapido }) }.
+   Salidas: aplicarReceta devuelve el mismo imageData (con los píxeles nuevos); render devuelve un ImageData que no se debe modificar.
+   Límites: sin DOM. rapido sólo acelera el paso de color (tabla 33³) para la vista previa. p3: la foto está en Display P3 (si no se
+   dice, se mira la etiqueta del ImageData).
    ═══════════════════════════════════════════════════════════════ */
-import { pasoColor } from "./color.js";
+import { aLineal8, hayColor } from "./color.js";
 import { pasoEstilo } from "./estilo.js";
-import { pasoContraste, pasoLuces } from "./tono.js";
+import { pasoContraste, pasoLuces, hayLuces, hayContraste } from "./tono.js";
 import { pasoDefinicion, pasoNitidez, pasoRuido } from "./detalle.js";
-import { pasoVineta } from "./vineta.js";
+import { pasoVineta, hayVineta } from "./vineta.js";
+import { a8bits } from "./lineal.js";
 
 export { esNeutra } from "./neutra.js";
 export { cargarEstilos } from "./estilo.js";
 
+const flotante = a => hayColor(a) || hayLuces(a) || hayContraste(a) || hayVineta(a);
+/* tipo "u8": modifica una copia RGBA de 8 bits · "f32": modifica una copia de la luz lineal · entrada/salida: cambian de formato. */
 const ETAPAS = [
-  { claves: ["_e", "_k"], activa: a => a._e, aplicar: (d, w, h, a) => pasoEstilo(d, a) },
-  { claves: ["negro", "temperatura", "tinte", "exposicion", "saturacion", "intensidad"], aplicar: (d, w, h, a, o) => pasoColor(d, a, o) },
-  { claves: ["sombras", "luces", "brillantez"], aplicar: (d, w, h, a) => pasoLuces(d, w, h, a) },
-  { claves: ["contraste", "brillo"], aplicar: (d, w, h, a) => pasoContraste(d, w, h, a) },
-  { claves: ["ruido"], aplicar: (d, w, h, a) => pasoRuido(d, w, h, a) },
-  { claves: ["definicion"], aplicar: (d, w, h, a) => pasoDefinicion(d, w, h, a) },
-  { claves: ["nitidez"], aplicar: (d, w, h, a) => pasoNitidez(d, w, h, a) },
-  { claves: ["vineta"], aplicar: (d, w, h, a) => pasoVineta(d, w, h, a) },
+  { claves: ["ruido"], tipo: "u8", aplicar: (d, w, h, a) => pasoRuido(d, w, h, a) },
+  { claves: ["_e", "_k"], activa: a => a._e, tipo: "u8", aplicar: (d, w, h, a) => pasoEstilo(d, a) },
+  { claves: ["negro", "temperatura", "tinte", "exposicion", "saturacion", "intensidad", "_f"], activa: flotante, tipo: "entrada",
+    convertir: (img, a, o) => aLineal8(img.data, a, o) },
+  { claves: ["sombras", "luces", "brillantez"], tipo: "f32", aplicar: (d, w, h, a, o) => pasoLuces(d, w, h, a, o) },
+  { claves: ["contraste", "brillo"], tipo: "f32", aplicar: (d, w, h, a, o) => pasoContraste(d, w, h, a, o) },
+  { claves: ["vineta"], tipo: "f32", aplicar: (d, w, h, a) => pasoVineta(d, w, h, a) },
+  { claves: ["_f"], activa: flotante, tipo: "salida", convertir: (f, a, o) => a8bits(f.lin, f.width, f.height, o) },
+  { claves: ["definicion"], tipo: "u8", aplicar: (d, w, h, a) => pasoDefinicion(d, w, h, a) },
+  { claves: ["nitidez"], tipo: "u8", aplicar: (d, w, h, a) => pasoNitidez(d, w, h, a) },
 ];
-const activa = (e, a) => (e.activa ? e.activa(a) : e.claves.some(k => a[k]));
-/* Los valores de la receta que ven las etapas: los ajustes más el estilo (_e = posición + 1, 0 = ninguno; _k = intensidad). */
-const valores = r => ({ ...(r.ajustes || {}), _e: r.estilo && r.estilo.n >= 0 ? r.estilo.n + 1 : 0, _k: r.estilo ? r.estilo.k : 100 });
+/* Los valores de la receta que ven las etapas: los ajustes más el estilo (_e = posición + 1, 0 = ninguno; _k = intensidad) y _f
+   (1 si hay alguna etapa en coma flotante: cambia cómo entran y salen los datos). */
+function valores(r) {
+  const a = { ...(r.ajustes || {}), _e: r.estilo && r.estilo.n >= 0 ? r.estilo.n + 1 : 0, _k: r.estilo ? r.estilo.k : 100 };
+  a._f = flotante(a) ? 1 : 0;
+  return a;
+}
+const activa = (e, a) => (e.activa ? !!e.activa(a) : e.claves.some(k => a[k]));
+const nuevaImagen = (data, w, h, cs) => new ImageData(data, w, h, cs ? { colorSpace: cs } : undefined);
 
-export function aplicarReceta(img, receta, { rapido = false } = {}) {
-  const a = valores(receta);
-  for (const e of ETAPAS) if (activa(e, a)) e.aplicar(img.data, img.width, img.height, a, { rapido });
+/* Una etapa: devuelve la salida nueva (la entrada nunca se modifica, para que la vista previa pueda reutilizarla). */
+function ejecutar(e, entrada, a, o) {
+  const { width: w, height: h } = entrada, cs = entrada.colorSpace;
+  if (e.tipo === "u8") { const s = nuevaImagen(new Uint8ClampedArray(entrada.data), w, h, cs); e.aplicar(s.data, w, h, a, o); return s; }
+  if (e.tipo === "f32") { const lin = Float32Array.from(entrada.lin); e.aplicar(lin, w, h, a, o); return { lin, width: w, height: h, colorSpace: cs }; }
+  if (e.tipo === "entrada") return { lin: e.convertir(entrada, a, o), width: w, height: h, colorSpace: cs };
+  return nuevaImagen(e.convertir(entrada, a, o), w, h, cs);
+}
+
+export function aplicarReceta(img, receta, { rapido = false, p3 } = {}) {
+  const a = valores(receta), o = { rapido, p3: p3 ?? img.colorSpace === "display-p3" };
+  let cur = img;
+  for (const e of ETAPAS) if (activa(e, a)) cur = ejecutar(e, cur, a, o);
+  if (cur !== img) img.data.set(cur.data);
   return img;
 }
 
 export function crearCadena(base) {
-  const cache = [], { width: w, height: h } = base;
+  const cache = [], p3 = base.colorSpace === "display-p3";
   return {
     render(receta, { rapido = false } = {}) {
-      const a = valores(receta);
+      const a = valores(receta), o = { rapido, p3 };
       let previo = base;
       ETAPAS.forEach((e, i) => {
         const clave = e.claves.map(k => a[k] || 0).join(",") + (rapido ? "r" : ""), c = cache[i];
         if (c && c.clave === clave && c.entrada === previo) { previo = c.salida; return; }
-        let salida = previo;
-        if (activa(e, a)) { salida = new ImageData(new Uint8ClampedArray(previo.data), w, h); e.aplicar(salida.data, w, h, a, { rapido }); }
+        const salida = activa(e, a) ? ejecutar(e, previo, a, o) : previo;
         cache[i] = { clave, entrada: previo, salida }; previo = salida;
       });
       return previo;

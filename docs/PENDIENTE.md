@@ -12,13 +12,22 @@ Leyenda: `[ ]` pendiente · `[~]` en curso · `[x]` hecho.
 ## Resumen de lo pendiente (actualizado en la v260, 6 oct 2026)
 Las fases 1 a 20 están hechas o evaluadas; lo que sigue son los restos de cada una (el detalle está en su fase).
 
-**Calidad de edición (18 nov 2026, esperan la orden del titular)**
-- [ ] **Color Display P3**: por fases. 1) Basic: lienzos `display-p3` donde el navegador lo permita, leer y conservar el perfil ICC al importar (HEIC/JPEG de iPhone), matrices de luz lineal y OKLab en P3 y exportar con perfil o convertir a sRGB. 2) Pro: sólo lo que ya usa los motores Premium compartidos. 3) Opcional: aviso de colores fuera de gama. Riesgos: perfiles ausentes o rotos, mezcla P3/sRGB entre capas, exportar a destinos que no leen el perfil. Pruebas con una foto sRGB, una P3 de iPhone, una sin perfil y una Adobe RGB; el resultado visual hay que mirarlo en un iPhone. Primero una pasada de sólo lectura para medir cuánto código asume sRGB.
-- [ ] Vista previa de Basic mayor o adaptativa a la memoria del dispositivo.
-- [ ] Reducir ruido antes que el resto de pasos en Basic (hoy va después del color y las luces).
-- [ ] Validar el modo Auto de Basic con fotos reales.
-- [ ] Revisar y depurar los looks (estilos) de Basic.
+**Calidad de edición (orden del titular del 20 dic 2026)**
+- [x] Precisión entre pasos: color → luces → contraste → viñeta en coma flotante y luz lineal, un solo redondeo (2.4.0, 367).
+- [x] Orden de revelado: ruido primero, nitidez y definición al final (2.4.0, 367).
+- [x] Exportar mejor: Lanczos-3 en luz lineal al reducir y JPEG con MozJPEG (4:4:4 en calidad alta) (2.4.0, 367).
+- [x] Luces y sombras locales a dos escalas y recuperación de lo que la exposición pasa del blanco (2.4.0, 367).
+- [x] Reducir ruido con luminancia y color por separado y el ruido medido en la foto (2.4.0, 367).
+- [x] Color Display P3: Basic en P3 con perfil (2.3.0, 366); OKLab con las primarias reales en Basic y en Vibrance Premium de Pro (2.4.0, 367).
+- [ ] Estilos con LUT 3D (`.cube`) interpolados con precisión; permitiría cargar looks de Lightroom o Photoshop.
+- [ ] Auto con un modelo pequeño (LUT 3D adaptativas o CSRNet, < 1 MB); comprobar licencia de pesos y datos.
+- [ ] Fotos de 48 MP a resolución completa por franjas. Primero MEDIR en el iPhone qué tamaño abre y cuánta memoria aguanta; luego
+      exportación por franjas en Basic con un codificador JPEG por franjas (canvas.toBlob no admite lienzos de 48 MP en Safari).
+- [ ] Fotos de referencia con resultado conocido y métricas (bandas, ΔE) en cada cambio del motor.
 - [ ] Botón de comparar con el original (mantener pulsado) en Basic.
+- [ ] Nitidez al tamaño final: hoy la vista previa reducida usa un radio mínimo de 0,7 px; el resultado final puede verse algo distinto.
+- [ ] Vista previa de Basic mayor o adaptativa a la memoria del dispositivo.
+- [ ] Validar el modo Auto de Basic con fotos reales y revisar los looks (estilos).
 
 **Depende del titular**
 - [x] Receptor de informes de error instalado en el VPS (fase 18, 5 oct 2026): servicio `informe` activo, nginx con

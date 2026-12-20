@@ -1,6 +1,6 @@
 /* ═══════════════════════════════════════════════════════════════
    REALIFY BASIC · MOTOR · PASOS DE DETALLE (Premium)
-   Reducir ruido, definición (contraste local sin halos, filtro guiado) y nitidez (máscara de enfoque con protección de bordes y
+   Reducir ruido (luminancia y color por separado, con el ruido medido en la foto), definición (contraste local sin halos, filtro guiado) y nitidez (máscara de enfoque con protección de bordes y
    de halos, la misma del modo Premium de Realify). Los radios salen del tamaño de la foto, así que la vista previa reducida y el
    resultado final se ven igual.
    Entradas: pasoRuido / pasoDefinicion / pasoNitidez(data, w, h, ajustes). Salidas: nada (modifica data).
@@ -8,7 +8,7 @@
    ═══════════════════════════════════════════════════════════════ */
 import { claridadPixeles } from "../../../js/filters/library/basic/local-contrast-engine.js";
 import { sharpenRGBA } from "../../../js/filters/library/sharpen-engine.js";
-import { denoisePixels } from "../../../js/features/photo-tools.js";
+import { reduceRuido } from "../../../js/filters/library/denoise-engine.js";
 
 export const hayRuido = a => (a.ruido || 0) > 0;
 export const hayDefinicion = a => !!a.definicion;
@@ -16,7 +16,8 @@ export const hayNitidez = a => (a.nitidez || 0) > 0;
 
 export function pasoRuido(data, w, h, a) {
   if (!hayRuido(a)) return;
-  data.set(denoisePixels(data, w, h, a.ruido, Math.min(100, a.ruido * 1.3)));
+  /* Luminancia y color por separado (denoise-engine.js): el ruido de color se quita casi entero; el de luminancia, con cuidado. */
+  reduceRuido(data, w, h, { luma: a.ruido * 0.8, color: Math.min(100, a.ruido * 1.5) });
 }
 
 export function pasoDefinicion(data, w, h, a) {

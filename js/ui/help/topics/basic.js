@@ -21,6 +21,10 @@ export const basicTopic = { id:"basic", title:"Realify Basic (la app sencilla)",
           su nombre. Al elegir uno aparece la <b>intensidad</b>. Los ajustes de Ajustar trabajan encima del estilo.</li>
         <li><b>Recortar.</b> Arrastra el marco por sus asas; <b>Girar</b> 90°, <b>Voltear</b>, <b>Proporción</b> (libre, original, 1:1,
           4:3, 3:2, 16:9, 3:4, 2:3, 9:16, Post y Historia de Instagram) y las reglas <b>Enderezar</b>, <b>Vertical</b> y <b>Horizontal</b>.</li>
+        <li id="basic-calidad"><b>Calidad.</b> Los ajustes de color, luces, contraste y viñeta se calculan en luz lineal y con decimales, y
+          la foto se redondea una sola vez al final: sin bandas en cielos y degradados. Lo que la exposición quema, «Luces altas» lo
+          recupera con su color. Reducir ruido quita casi todo el ruido de color y solo el de luminancia que hace falta, y la nitidez
+          es lo último que se aplica. Los JPEG se guardan con MozJPEG (más calidad por el mismo peso).</li>
         <li><b>Sin pérdida.</b> La foto original no se toca: deshacer y rehacer guardan solo los valores, y la copia se calcula siempre
           desde el original a resolución completa.</li>
         <li id="basic-traspaso"><b>Pasar la foto de una app a otra.</b> En Realify: <b>Archivo → Abrir en Realify Basic…</b> (y en el cajón

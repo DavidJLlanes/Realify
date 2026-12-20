@@ -49,3 +49,22 @@ export function vineteaPixeles(data, w, h, { modo = "oscuro", alfa = 1, color = 
     }
   }
 }
+
+/** La misma viñeta sobre luz LINEAL en coma flotante (Float32Array RGBA, como la encadena Realify Basic): «oscuro» multiplica por
+    (1 − alfa·rampa), que es lo que la versión de 8 bits aproxima con el exponente; cualquier otro modo mezcla hacia `color` (0–255,
+    codificado) en luz lineal. Sin tramado: el redondeo a 8 bits se hace una sola vez, al final de la cadena. */
+export function vineteaLineal(lin, w, h, { modo = "oscuro", alfa = 1, color = [0, 0, 0], inicio = 0.25, fin = 1, redondez = 0 } = {}){
+  if(alfa <= 0) return;
+  const { cx, cy, sx, sy } = ejes(w, h, redondez), ancho = Math.max(0.01, fin - inicio);
+  const col = color.map(c => { const v = Math.max(0, Math.min(255, c)) / 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
+  for(let y = 0, px = 0; y < h; y++){
+    const dy = (y - cy) / sy, dy2 = dy * dy;
+    for(let x = 0; x < w; x++, px++){
+      const dx = (x - cx) / sx, r = Math.sqrt(dx * dx + dy2);
+      if(r <= inicio) continue;
+      const i = px * 4, t = alfa * suave(Math.min(1, (r - inicio) / ancho));
+      if(modo === "oscuro"){ const k = 1 - t; lin[i] *= k; lin[i + 1] *= k; lin[i + 2] *= k; }
+      else for(let c = 0; c < 3; c++) lin[i + c] += (col[c] - lin[i + c]) * t;
+    }
+  }
+}

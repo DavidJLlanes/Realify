@@ -14,6 +14,9 @@
      · Resultado exacto color a color (con memoria de colores repetidos)
        o, para la vista previa en vivo (`fast`), una tabla de 33³
        colores interpolada en luz lineal.
+     · `lin` (Float32Array del tamaño de data): en vez de volver a 8 bits, deja el resultado en luz LINEAL y coma flotante, sin
+       tramar y sin tope por arriba (lo que pase de 1 se conserva para que luces altas lo recupere; sólo lo negativo se lleva a
+       la gama). Así encadena Realify Basic sus ajustes sin redondear entre uno y otro.
    ═══════════════════════════════════════════════════════════════ */
 
 export const DEC = new Float32Array(256);
@@ -23,7 +26,8 @@ for(let i = 0; i < 256; i++){ const v = i / 255; DEC[i] = v <= 0.04045 ? v / 12.
    debajo de 1/255 y sin el Math.pow por canal, que era lo más lento. */
 const ENC_N = 4096, ENC = new Float32Array(ENC_N + 2);
 for(let i = 0; i <= ENC_N + 1; i++){ const v = Math.min(1, (i / ENC_N) ** 2); ENC[i] = (v <= 0.0031308 ? 12.92 * v : 1.055 * Math.pow(v, 1 / 2.4) - 0.055) * 255; }
-const enc01 = v => v <= 0 ? 0 : v >= 1 ? 255 : enc255(v);
+/** Luz lineal 0..1 → valor codificado 0..255 SIN redondear (la curva sRGB, que es la misma en Display P3). */
+export const enc01 = v => v <= 0 ? 0 : v >= 1 ? 255 : enc255(v);
 const enc255 = v => { const t = Math.sqrt(v) * ENC_N, i = t | 0, f = t - i; return ENC[i] + (ENC[i + 1] - ENC[i]) * f; };
 
 export function toLab(r, g, b, out){
@@ -50,13 +54,13 @@ const tri = i => {
 };
 
 
-export function applyColorMap(data, mapRaw, { fast = false } = {}){
+export function applyColorMap(data, mapRaw, { fast = false, lin = null } = {}){
   const rgb = [0, 0, 0];
   const toGamut = gray => {
     let t = 1;
     for(let k = 0; k < 3; k++){
       const c = rgb[k];
-      if(c > 1) t = Math.min(t, (1 - gray) / (c - gray));
+      if(c > 1 && !lin) t = Math.min(t, (1 - gray) / (c - gray));
       else if(c < 0) t = Math.min(t, gray / (gray - c));
     }
     if(t < 1){ t = Math.max(0, t); for(let k = 0; k < 3; k++) rgb[k] = gray + (rgb[k] - gray) * t; }
@@ -83,6 +87,7 @@ export function applyColorMap(data, mapRaw, { fast = false } = {}){
       }
       rgb[0] = v[0]; rgb[1] = v[1]; rgb[2] = v[2];
       toGamut(v[3]);
+      if(lin){ lin[i] = rgb[0]; lin[i + 1] = rgb[1]; lin[i + 2] = rgb[2]; lin[i + 3] = data[i + 3] / 255; continue; }
       const d = tri(px) * 0.5;
       for(let k = 0; k < 3; k++) data[i + k] = Math.round(enc01(rgb[k]) + d);
     }
@@ -96,9 +101,10 @@ export function applyColorMap(data, mapRaw, { fast = false } = {}){
     let hit = memo.get(key);
     if(hit === undefined){
       toGamut(mapRaw(data[i], data[i + 1], data[i + 2], rgb));
-      hit = new Float32Array([enc01(rgb[0]), enc01(rgb[1]), enc01(rgb[2])]);
+      hit = lin ? new Float32Array(rgb) : new Float32Array([enc01(rgb[0]), enc01(rgb[1]), enc01(rgb[2])]);
       if(memo.size < MAX) memo.set(key, hit);
     }
+    if(lin){ lin[i] = hit[0]; lin[i + 1] = hit[1]; lin[i + 2] = hit[2]; lin[i + 3] = data[i + 3] / 255; continue; }
     const d = tri(px) * 0.5;
     data[i] = Math.round(hit[0] + d); data[i + 1] = Math.round(hit[1] + d); data[i + 2] = Math.round(hit[2] + d);
   }
