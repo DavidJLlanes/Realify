@@ -16,6 +16,7 @@ const estado = {
   pestana: "ajustar",
   barras: true,          // false = barras ocultas para ver la foto sola
   procesando: false,     // hay un cálculo largo en marcha (guardar a resolución completa)
+  comparar: false,       // se mantiene pulsado «Comparar»: se ve la foto original
 };
 const oyentes = new Set();
 

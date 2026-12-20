@@ -3,7 +3,8 @@
    En Chrome y Edge de escritorio «Abrir imagen» usa el selector del sistema que devuelve un «permiso» sobre el archivo
    (File System Access API). Con él, Guardar escribe la imagen editada ENCIMA del archivo abierto, en su mismo formato,
    sin descargar una copia. Conserva los metadatos del original (EXIF, XMP, IPTC), que se leen ANTES de la primera escritura.
-   Entradas: abrirConPermiso() (desde promptOpen) · puedeGuardarEncima() · guardar() (Ctrl+S).
+   También vale para una foto ARRASTRADA al lienzo (registrarPermiso, desde el «soltar» de open.js).
+   Entradas: abrirConPermiso() (desde promptOpen) · registrarPermiso(file, handle) · puedeGuardarEncima() · guardar() (Ctrl+S).
    Salidas: abrirConPermiso → File[] | null (null = este navegador no puede, usa el selector de siempre).
    Límites: sólo JPEG, PNG y WebP (los demás formatos van a Exportar); la primera vez en cada documento pide confirmación porque
    sobrescribir el original no se puede deshacer. Sin permiso (móvil, Safari, Firefox) Ctrl+S sigue guardando el proyecto.
@@ -34,6 +35,12 @@ export async function abrirConPermiso(accept){
     files.push(file);
   }
   return files;
+}
+
+/** Archivo soltado sobre el lienzo con su «permiso» (DataTransferItem.getAsFileSystemHandle, sólo Chrome/Edge de escritorio). */
+export function registrarPermiso(file, handle){
+  if(!escritorio() || !file || !handle || typeof handle.createWritable !== "function") return;
+  permisos.set(file, { handle, meta: undefined, ok: false });
 }
 
 const entrada = () => doc.open && doc.source?.file ? permisos.get(doc.source.file) : null;

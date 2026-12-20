@@ -5,7 +5,7 @@ import { doc } from "../core/doc.js";
 import { flatten } from "../editor/layers/layertree.js";
 import { dialog } from "../ui/kit/dialog.js";
 import { toast, status } from "../core/toast.js";
-import { measureAll, METRICS } from "./metrics.js";
+import { measureAll, METRICS } from "./plausibility.js";
 import { runAll as runForensics, FORENSICS } from "./forensics.js";
 import { spectrum, FN } from "./fft.js";
 

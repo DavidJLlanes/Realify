@@ -4,9 +4,10 @@
    sólo recetas (unos pocos bytes cada una), así que deshacer es instantáneo y no hay pérdida de calidad por reaplicar.
    Un gesto (arrastrar un deslizador o un asa de recorte) cambia la receta en vivo con cambiar()/cambiarRecorte() y se cierra con
    cerrarPaso(): un solo paso de historial.
-   Entradas: iniciar(lienzo, info) · cambiar(ajustes) · cambiarRecorte(parche) · cambiarEstilo(parche) · cerrarPaso() · deshacer() · rehacer() · volverAlOriginal() · cerrar().
+   Entradas: iniciar(lienzo, info) · cambiar(ajustes) · cambiarRecorte(parche) · cambiarEstilo(parche) · cambiarAuto(pesos, intensidad) · cerrarPaso() · deshacer() · rehacer() · volverAlOriginal() · cerrar().
    Salidas: original() · receta() y el estado de app/store.js (foto, version, puedeDeshacer, puedeRehacer, sucio).
-   Límites: hasta 200 pasos de historial; la receta lleva `ajustes`, `recorte` y `estilo` ({ n: posición en LOOKS o −1, k: intensidad 0–100 }).
+   Límites: hasta 200 pasos de historial; la receta lleva `ajustes` (también `auto`, intensidad de Auto con IA), `recorte`, `estilo`
+   ({ n: posición en LOOKS o −1, lut: id de una tabla .cube o nada, k: intensidad 0–100 }) e `ia` ({ w: pesos de Auto con IA } o null).
    ═══════════════════════════════════════════════════════════════ */
 import { ESTILO0, RECORTE0, esNeutra } from "../engine/neutra.js";
 import { poner } from "./store.js";
@@ -14,8 +15,8 @@ import { poner } from "./store.js";
 const MAX_PASOS = 200;
 let base = null, datos = null, vivo = nueva(), hist = [], i = -1, version = 0, abierto = false;
 
-function nueva() { return { ajustes: {}, recorte: { ...RECORTE0 }, estilo: { ...ESTILO0 } }; }
-const clon = r => ({ ajustes: { ...r.ajustes }, recorte: { ...r.recorte, rect: r.recorte.rect && { ...r.recorte.rect } }, estilo: { ...r.estilo } });
+function nueva() { return { ajustes: {}, recorte: { ...RECORTE0 }, estilo: { ...ESTILO0 }, ia: null }; }
+const clon = r => ({ ajustes: { ...r.ajustes }, recorte: { ...r.recorte, rect: r.recorte.rect && { ...r.recorte.rect } }, estilo: { ...r.estilo }, ia: r.ia ? { w: [...r.ia.w] } : null });
 const igual = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
 export const original = () => base;
@@ -37,6 +38,8 @@ export function iniciar(lienzo, info) { soltar(lienzo); base = lienzo; datos = i
 export function cambiar(ajustes) { vivo = { ...vivo, ajustes: { ...vivo.ajustes, ...ajustes } }; abierto = true; avisar(); }
 export function cambiarRecorte(parche) { vivo = { ...vivo, recorte: { ...vivo.recorte, ...parche } }; abierto = true; avisar(); }
 
+/** Pesos de Auto con IA para esta foto (los calcula app/autoia.js) y su intensidad. */
+export function cambiarAuto(w, intensidad) { vivo = { ...vivo, ia: { w: [...w] }, ajustes: { ...vivo.ajustes, auto: intensidad } }; abierto = true; avisar(); }
 export function cambiarEstilo(parche) { vivo = { ...vivo, estilo: { ...vivo.estilo, ...parche } }; abierto = true; avisar(); }
 
 export function cerrarPaso() {

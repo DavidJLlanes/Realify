@@ -236,16 +236,57 @@ export function paintFreeze(grid, from, to, radius, amount){
   }
 }
 
-/** Superposición roja (como en Photoshop) sobre las zonas congeladas: un disco suave por punto, del tamaño de una celda. */
-export function drawFreeze(ctx, grid){
-  if(!grid.freeze) return;
-  const r = Math.max(grid.w / grid.cols, grid.h / grid.rows) * 0.62, { cur, freeze } = grid;
-  ctx.save();
-  for(let p = 0; p < freeze.length; p++){
-    if(freeze[p] <= 0.02) continue;
-    const x = cur[p * 2], y = cur[p * 2 + 1], g = ctx.createRadialGradient(x, y, 0, x, y, r);
-    g.addColorStop(0, `rgba(230,40,60,${0.42 * freeze[p]})`); g.addColorStop(1, "rgba(230,40,60,0)");
-    ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2);
+/* ── congelar a nivel de píxel ──────────────────────────────────
+   La rejilla tiene 26 × 26 puntos (en una foto de 4000 px, uno cada ~150 px): congelar sólo por puntos no permite proteger algo
+   pequeño, como un ojo o una letra. Además de los puntos, lo pintado se guarda en una MÁSCARA (lienzo de hasta 2048 px de lado) y,
+   después de deformar, lo congelado se repone desde el original con esa máscara: el borde sigue al pincel, no a la rejilla.
+   Entradas: crearMascara(w, h) · pintarMascara(m, desde, hasta, radio, cantidad) · reponerCongelado(ctx, original, m, ancho, alto)
+   · dibujarMascara(ctx, m, ancho, alto) (superposición roja). Límites: usa lienzos (DOM). */
+const MASCARA_MAX = 2048;
+const lienzo = (w, h) => Object.assign(document.createElement("canvas"), { width: Math.max(1, w), height: Math.max(1, h) });
+
+export function crearMascara(w, h){
+  const k = Math.min(1, MASCARA_MAX / Math.max(w, h));
+  return { k, canvas: lienzo(Math.round(w * k), Math.round(h * k)), tinte: null, vacia: true };
+}
+
+export function pintarMascara(m, from, to, radius, amount){
+  if(radius <= 0 || !amount) return;
+  const x = m.canvas.getContext("2d"), r = Math.max(1, radius * m.k), a = Math.min(1, Math.abs(amount));
+  const dist = Math.hypot(to.x - from.x, to.y - from.y) * m.k, n = Math.max(1, Math.ceil(dist / Math.max(1, r * 0.25)));
+  x.save();
+  x.globalCompositeOperation = amount > 0 ? "source-over" : "destination-out";
+  for(let s = 0; s <= n; s++){
+    const cx = (from.x + (to.x - from.x) * s / n) * m.k, cy = (from.y + (to.y - from.y) * s / n) * m.k;
+    const g = x.createRadialGradient(cx, cy, 0, cx, cy, r);
+    g.addColorStop(0, `rgba(0,0,0,${a})`); g.addColorStop(0.5, `rgba(0,0,0,${a})`); g.addColorStop(1, "rgba(0,0,0,0)");     // núcleo pleno y borde suave
+    x.fillStyle = g; x.fillRect(cx - r, cy - r, r * 2, r * 2);
   }
-  ctx.restore();
+  x.restore();
+  m.tinte = null; m.vacia = amount < 0 ? m.vacia : false;
+}
+
+export function vaciarMascara(m){ m.canvas.getContext("2d").clearRect(0, 0, m.canvas.width, m.canvas.height); m.tinte = null; m.vacia = true; }
+
+/** Tras renderLiquify: lo congelado vuelve a ser el original (a resolución completa), con la máscara como transparencia. */
+export function reponerCongelado(ctx, original, m, outW, outH){
+  if(!m || m.vacia) return;
+  const t = lienzo(outW, outH), tx = t.getContext("2d");
+  tx.imageSmoothingQuality = "high";
+  tx.drawImage(m.canvas, 0, 0, outW, outH);
+  tx.globalCompositeOperation = "source-in";
+  tx.drawImage(original, 0, 0, outW, outH);
+  ctx.drawImage(t, 0, 0);
+  t.width = 0; t.height = 0;
+}
+
+/** Superposición roja de lo congelado (en coordenadas del documento). */
+export function dibujarMascara(ctx, m, w, h){
+  if(!m || m.vacia) return;
+  if(!m.tinte){
+    m.tinte = lienzo(m.canvas.width, m.canvas.height);
+    const x = m.tinte.getContext("2d");
+    x.drawImage(m.canvas, 0, 0); x.globalCompositeOperation = "source-in"; x.fillStyle = "rgb(230,40,60)"; x.fillRect(0, 0, m.tinte.width, m.tinte.height);
+  }
+  ctx.save(); ctx.globalAlpha = 0.75; ctx.imageSmoothingEnabled = true; ctx.drawImage(m.tinte, 0, 0, w, h); ctx.restore();
 }

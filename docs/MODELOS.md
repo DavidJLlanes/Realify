@@ -16,7 +16,7 @@ en [`assets/models/`](../assets/models/). Las atribuciones completas están en [
 - **Al añadir un modelo**: una línea en esta tabla (con la huella: `node tools/models/sha256.mjs <archivo>`), su entrada en el archivo de su
   familia en `js/ai/models/`, su atribución en `ATTRIBUTIONS.md` y, si no es comercial, `noncommercial: true`.
 
-## Modelos en uso (41 del catálogo + Zero-DCE++)
+## Modelos en uso (42 del catálogo + Zero-DCE++)
 
 «Datos» = licencia de los datos de entrenamiento. **«no revisada»** significa que todavía no se ha comprobado y hay que hacerlo antes de
 cobrar Premium; los únicos con restricción conocida están marcados. «Móvil» indica cómo se usa hoy; la medición en móviles reales de gama
@@ -66,6 +66,7 @@ media se hace en F15.1 (vídeo) y F14.1 (LLM) y al incorporar cada modelo nuevo.
 | `depth_base` | Profundidad de más calidad (Depth Anything V2 Base, fp16) | 195 MB | CC-BY-NC-4.0 (**no comercial**) | no revisada | `onnx-community/depth-anything-v2-base` en Hugging Face (commit fijado `dd4557d492cd7b563738ac8d9ccff9094620983c`), `onnx/model_fp16.onnx` | `822e6c12f36cd46753dcf229ce87199310533de2d533a527756b8ef30a76d158` | **no** | remoto, con aviso de tamaño; sustituto previsto: el Small (Apache-2.0); pendiente de integrar |
 | `migan` | Relleno ligero de huecos (borrar objetos): MI-GAN 512 Places2, pipeline completo | 28 MB | MIT (pesos y código) | no revisada (Places2) | `andraniksargsyan/migan` en Hugging Face (`migan_pipeline_v2.onnx`, enlazado desde el README oficial de Picsart AI Research); en `assets/models/migan/` | `6f1f3530a1a2324b19752018ce756088b07973cda8d7d890034ace5c8a48c40b` | sí | incluido en la web; probado en CPU (300×400 con hueco de 80×60: 1,6 s); pendiente de integrar y medir en móvil |
 | `nafnet` | Quitar desenfoque (NAFNet GoPro width32), por teselas | 35 MB | MIT | no revisada (GoPro) | megvii-research/NAFNet (código y pesos MIT), exportado a ONNX con `tools/models/exportar-nafnet.py` (coincide con PyTorch a 6e-5) y pesos en fp16 con `tools/models/pesos-fp16.py` (98 dB); en `assets/models/nafnet/` | `2650545a4831f6468399fcb400e8ab7d7e560c1742c11111dc3691c48c8108fb` | sí | incluido en la web; ancho y alto múltiplos de 16; pendiente de integrar y medir en móvil |
+| `autolut` | Auto con IA de Realify Basic: LUT 3D adaptativa (3 tablas 33³ + red de 270 k parámetros que da los pesos de mezcla) | 0,87 MB | Apache-2.0 (código y pesos del repositorio) | **MIT-Adobe FiveK: licencia de investigación, no comercial** | HuiZeng/Image-Adaptive-3DLUT (Zeng et al., TPAMI 2020), `pretrained_models/sRGB`; empaquetado con `tools/models/autolut-empaquetar.py` (tablas en uint8, red en float16: diferencia ≤ 1,7 niveles con el original) | `ec1299e8e6e6f5f2ecafc106d79360e603f1af74ddff621064d60eab9c556874` | **no** | Incluido en la web (`assets/models/autolut/`). JavaScript puro, sin ONNX (≈ 0,3 s en un ordenador). El método tiene una solicitud de patente (PCT) de sus autores. |
 
 ### Modelos de personas (Fase 2, v302)
 

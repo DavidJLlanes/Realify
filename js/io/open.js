@@ -10,7 +10,7 @@ import { confirmDlg } from "../ui/kit/dialog.js";
 import { openAsNewTab, refreshActiveTabMeta } from "../editor/documents.js";
 import { compatibleFile, decodeCompatible, openPsd, svgCanvas } from "./formats/compatibility.js";
 import { isRawFile } from "./raw-formats.js";
-import { abrirConPermiso } from "./save-in-place.js";
+import { abrirConPermiso, registrarPermiso } from "./save-in-place.js";
 import { docSizeLimit, galleryAccept } from "../core/device.js";
 
 const picker = document.getElementById("filePicker");
@@ -251,13 +251,18 @@ export function initOpen(){
   });
   stage.addEventListener("drop", e => {
     e.preventDefault();
+    /* Chrome y Edge de escritorio dan también el «permiso» del archivo soltado: se pide AQUÍ (sólo vale durante el evento) y, si
+       llega, Archivo › Guardar podrá escribir encima del archivo, como con «Abrir imagen» (save-in-place.js). */
+    const items = [...(e.dataTransfer.items || [])].filter(i => i.kind === "file"), sueltos = [...e.dataTransfer.files];
+    if(items.length === 1 && sueltos.length === 1 && typeof items[0].getAsFileSystemHandle === "function")
+      items[0].getAsFileSystemHandle().then(h => { if(h?.kind === "file") registrarPermiso(sueltos[0], h); }).catch(() => {});
     depth = 0;
     stage.classList.remove("dragover");
     const project = [...e.dataTransfer.files].find(x => x.name.toLowerCase().endsWith(".realify"));
     if(project){ import("./project.js").then(m => m.openProjectFile(project)); return; }
     const videos = [...e.dataTransfer.files].filter(esVideo);
     if(videos.length){ document.dispatchEvent(new CustomEvent("realify:abrir-video", { detail: videos })); return; }
-    const files = [...e.dataTransfer.files].filter(compatibleFile);
+    const files = sueltos.filter(compatibleFile);
     if(!files.length) return;
     // Con documento abierto y la tecla Mayús, TODO lo soltado entra
     // como capas nuevas de ese mismo documento, una encima de otra —

@@ -95,10 +95,20 @@ for (const tipo of ["escritorio", "movil"]) {
     const cambio = (x0, x1, y0, y1) => { let s = 0, n = 0; for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { const i = (y * 400 + x) * 4; s += Math.abs(d[i] - antes[i]); n++; } return s / n; };
     const congelado = cambio(80, 120, 180, 220), libre = cambio(280, 320, 180, 220);
     C.run("liquify.thawAll");
+    /* Congelado fino (más pequeño que una celda de la rejilla, ~15 px): un pincel de 24 px y un empujón de 120 px al lado. */
+    C.run("liquify.reset");
+    const antes2 = l.ctx.getImageData(0, 0, 400, 400).data.slice();
+    Object.assign(S.state, { liqSize: 24, liqMode: "freeze" }); t.down({ x: 200, y: 100 }); t.move({ x: 200, y: 100 }); t.up();
+    Object.assign(S.state, { liqSize: 120, liqMode: "push" }); t.down({ x: 170, y: 100 }); for (let k = 1; k <= 8; k++) t.move({ x: 170 + k * 8, y: 100 }); t.up();
+    const d2 = l.ctx.getImageData(0, 0, 400, 400).data;
+    const cambio2 = (x0, x1, y0, y1) => { let s = 0, n = 0; for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { const i = (y * 400 + x) * 4; s += Math.abs(d2[i] - antes2[i]); n++; } return s / n; };
+    const fino = cambio2(196, 204, 96, 104), alrededor = cambio2(170, 190, 80, 120);
+    C.run("liquify.thawAll");
     const tras = (await import("/js/editor/tools/liquify.js"));   // sólo para que la importación no falle
-    return { congelado, libre, ok: !!tras };
+    return { congelado, libre, fino, alrededor, ok: !!tras };
   });
   ok(r.libre > 20 && r.congelado < r.libre * 0.2, `${tipo}: Licuar no deforma lo congelado (congelado ${r.congelado.toFixed(1)} · libre ${r.libre.toFixed(1)})`);
+  ok(r.alrededor > 10 && r.fino < 2, `${tipo}: congelado fino de 24 px intacto (${r.fino.toFixed(2)}) con lo de al lado deformado (${r.alrededor.toFixed(1)})`);
 
   ok(errs.length === 0, `${tipo}: sin errores de página ${errs.join(" | ")}`);
   await cerrar();

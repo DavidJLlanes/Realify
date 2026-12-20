@@ -18,7 +18,7 @@ export function montarVisor(escenario) {
 
   suscribir(est => {
     document.documentElement.classList.toggle("barras-ocultas", !est.barras);
-    const o = original(), v = vista(), t = est.dims || (o && { w: o.width, h: o.height });
+    const o = original(), v = vista(), t = (est.comparar && o && { w: o.width, h: o.height }) || est.dims || (o && { w: o.width, h: o.height });
     if (v && foto.firstChild !== v) foto.replaceChildren(v, ...[...foto.children].filter(n => n.classList.contains("recorte-sobre")));
     if (!v) foto.replaceChildren();
     const d = t ? `${t.w}x${t.h}` : "";

@@ -667,7 +667,7 @@ Objetivo: reforzar lo que hace único a Realify.
 
 - [x] F11.1 (v312) `ai.smoothZones` · Zonas demasiado lisas: detectar zonas sin textura creíble y proponer grano, poros o trama (enlaza con F3.5 y F7.5).
 - [x] F11.2 (v312) `ai.aiArtifacts` · Manos y dientes sospechosos: coherencia de puntos (número de dedos, proporciones, dientes) y **aviso**, no corrección automática.
-- [x] F11.3 (v312) Ampliar «Plausibilidad» con la puntuación antes/después (`js/analysis/metrics.js`).
+- [x] F11.3 (v312) Ampliar «Plausibilidad» con la puntuación antes/después (`js/analysis/plausibility.js`).
 - [x] F11.4 (v312) `ai.photoReport` · Informe de realismo: nitidez, ruido, rango dinámico, metadatos y puntuación, exportable a PDF o JSON.
 - [x] F11.5 (v312) Antes/después comparable con la puntuación en pantalla.
 - [x] F11.6 (v312) Menús, cajón, ☰, guía, pruebas.

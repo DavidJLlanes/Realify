@@ -28,6 +28,14 @@ basic/
 - Luces y sombras locales a dos escalas (entorno amplio y medio). Reducir ruido separa luminancia y color y mide el ruido de la foto
   (`js/filters/library/denoise-engine.js`). Saturación e intensidad en OKLab con las primarias reales (sRGB o P3).
 - Prueba: `tests/basic/calidad-motor.mjs` (identidad, precisión, luces, ruido, Lanczos y JPEG).
+- **Auto con IA** (desde la 368): `engine/autoia.js` + `app/autoia.js` sobre `js/ai/autolut.js` (LUT 3D adaptativa de Zeng et al., 0,87 MB
+  en `assets/models/autolut/`, uso NO comercial por los datos FiveK). La red corre una vez por foto; la receta guarda sus 3 pesos (`ia.w`)
+  y `ajustes.auto` es la intensidad. Va antes del estilo. Sin el modelo, el Auto clásico (`engine/auto.js`).
+- **LUT .cube del usuario**: `app/luts.js` (IndexedDB `realify-basic`), `estilo.lut` en la receta, interpolación tetraédrica
+  (`applyCubeLutPreciso`, `js/filters/lut/engine.js`); el trabajador recibe las tablas en el mensaje.
+- **Comparar**: `store.comparar` mientras se mantiene el botón (o la tecla C); el visor enseña el original.
+- **Vista previa**: lado según pantalla y memoria (1200–2400 px); la nitidez usa el radio del tamaño final (`escala`).
+- Prueba: `tests/basic/auto-lut-comparar.mjs`.
 
 ## Color (Display P3)
 - `app/color.js` reutiliza `js/core/colorspace.js`: al abrir cada foto (`app/files.js`) mira si tiene colores fuera de sRGB y, si es así, fija el espacio

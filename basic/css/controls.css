@@ -16,6 +16,8 @@ button:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
 
 .boton-icono { width: 44px; height: 40px; display: inline-grid; place-items: center; }
 .boton-icono svg { width: 22px; height: 22px; }
+.boton-icono.pulsado { color: var(--acento); }
+.boton-icono { -webkit-touch-callout: none; user-select: none; touch-action: none; }
 
 .pestanas { padding: 4px 6px; gap: 2px; }
 .pestana { display: grid; justify-items: center; gap: 2px; min-width: 76px; padding: 6px 10px; border-radius: 22px;
@@ -103,6 +105,14 @@ html[data-dispositivo="escritorio"] .panel { max-width: 640px; }
 .mini { display: block; width: 72px; height: 72px; border-radius: 14px; overflow: hidden; background: var(--cristal); border: 2px solid transparent; }
 .mini canvas { display: block; width: 100%; height: 100%; }
 .ajuste.estilo[aria-selected="true"] .mini { border-color: var(--acento); }
+.ajuste.estilo { position: relative; }
+.ajuste.estilo.cargar .mini { display: grid; place-items: center; }
+.ajuste.estilo.cargar .mini svg { width: 26px; height: 26px; opacity: .85; }
+.ajuste.estilo .quitar { position: absolute; top: -4px; right: 2px; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center;
+  background: rgba(0, 0, 0, .6); color: #fff; }
+.ajuste.estilo .quitar svg { width: 14px; height: 14px; }
+.ajuste.calculando .disco { animation: latido 0.9s ease-in-out infinite alternate; }
+@keyframes latido { to { opacity: .35; } }
 
 /* ── Ventanita del código de emparejamiento (arriba: el teclado nunca la tapa) ── */
 .hoja-codigo { position: fixed; z-index: 20; left: 50%; top: calc(var(--seguro-arriba) + 64px); transform: translateX(-50%);

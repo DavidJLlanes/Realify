@@ -23,6 +23,9 @@ const PROPIOS = {
   cambiar: '<path d="m16 3 4 4-4 4"/><path d="M20 7H4"/><path d="m8 21-4-4 4-4"/><path d="M4 17h16"/>',
   enlazar: '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',
   atras: '<path d="m15 18-6-6 6-6"/>',
+  comparar: '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M12 3v18"/><path d="M12 3h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7" fill="currentColor" fill-opacity=".35"/>',
+  subir: '<path d="M12 3v12"/><path d="m17 8-5-5-5 5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>',
+  cerrar: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
   ajustar: ICONS["sliders-horizontal"],
   estilos: ICONS.palette,
 };

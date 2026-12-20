@@ -6,7 +6,7 @@
    ══════════════════════════════════════════════════════════════ */
 
 import { fft1d } from "./fft.js";
-import { clamp01, sampleOut } from "./metrics.js";
+import { clamp01, sampleOut } from "./plausibility.js";
 
 export function detectCFA(img){
   const {data:px, width:w, height:h} = img;

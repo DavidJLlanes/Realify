@@ -22,7 +22,7 @@ export async function ejecutar(){
     const items = juicio(m).map(i => ({ ...i, titulo: { nitidez: "Nitidez", ruido: "Ruido", rango: "Rango dinámico", recortes: "Recortes" }[i.clave] }));
     const z = mapaLiso(toPlanes(px.data, c.width, c.height));
     items.push({ nivel: z.cobertura > 0.35 ? "aviso" : "ok", titulo: "Zonas lisas", texto: `${(z.cobertura * 100).toFixed(0)} % de la foto no tiene textura de sensor` + (z.cobertura > 0.35 ? ": «Zonas demasiado lisas» puede añadirla." : ".") });
-    const { measureAll } = await import("../../../analysis/metrics.js"), pl = measureAll(src);
+    const { measureAll } = await import("../../../analysis/plausibility.js"), pl = measureAll(src);
     items.unshift({ nivel: pl.score >= 70 ? "ok" : "aviso", titulo: "Puntuación de plausibilidad", texto: `${pl.score} de 100` });
     let prov = null;
     const f = doc.source?.file;

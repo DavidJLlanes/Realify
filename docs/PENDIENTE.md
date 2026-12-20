@@ -19,15 +19,20 @@ Las fases 1 a 20 están hechas o evaluadas; lo que sigue son los restos de cada 
 - [x] Luces y sombras locales a dos escalas y recuperación de lo que la exposición pasa del blanco (2.4.0, 367).
 - [x] Reducir ruido con luminancia y color por separado y el ruido medido en la foto (2.4.0, 367).
 - [x] Color Display P3: Basic en P3 con perfil (2.3.0, 366); OKLab con las primarias reales en Basic y en Vibrance Premium de Pro (2.4.0, 367).
-- [ ] Estilos con LUT 3D (`.cube`) interpolados con precisión; permitiría cargar looks de Lightroom o Photoshop.
-- [ ] Auto con un modelo pequeño (LUT 3D adaptativas o CSRNet, < 1 MB); comprobar licencia de pesos y datos.
+- [x] Estilos con LUT 3D (`.cube`) en Basic, con interpolación tetraédrica (2.5.0, 368).
+- [x] Auto con IA en Basic: LUT 3D adaptativa (0,87 MB; código y pesos Apache-2.0, datos FiveK NO comerciales: `noncommercial: true`) (2.5.0, 368).
 - [ ] Fotos de 48 MP a resolución completa por franjas. Primero MEDIR en el iPhone qué tamaño abre y cuánta memoria aguanta; luego
       exportación por franjas en Basic con un codificador JPEG por franjas (canvas.toBlob no admite lienzos de 48 MP en Safari).
 - [ ] Fotos de referencia con resultado conocido y métricas (bandas, ΔE) en cada cambio del motor.
-- [ ] Botón de comparar con el original (mantener pulsado) en Basic.
-- [ ] Nitidez al tamaño final: hoy la vista previa reducida usa un radio mínimo de 0,7 px; el resultado final puede verse algo distinto.
-- [ ] Vista previa de Basic mayor o adaptativa a la memoria del dispositivo.
-- [ ] Validar el modo Auto de Basic con fotos reales y revisar los looks (estilos).
+- [x] Renombrado `js/analysis/metrics.js` → `plausibility.js` (por si un bloqueador lo toma por rastreador) (2.5.0, 368).
+- [x] Guardar encima también la foto arrastrada (Chrome/Edge de ordenador) (2.5.0, 368).
+- [x] Congelado de Licuar al píxel (máscara de hasta 2048 px además de la rejilla) (2.5.0, 368).
+- [x] Botón de comparar con el original (mantener pulsado o tecla C) en Basic (2.5.0, 368).
+- [x] Nitidez calculada para el tamaño final (2.5.0, 368).
+- [x] Vista previa de Basic según pantalla y memoria (1200–2400 px) (2.5.0, 368).
+- [ ] Validar Auto con IA y los estilos con fotos REALES del titular (pendiente de que las mande). Revisión automática hecha con una foto:
+      los estilos vivos (Neón nocturno, Technicolor, Velvia, Cianotipo, Grafiti, Pop art y Paisaje vívido) saturan un canal en el 8–21 %
+      de la foto; confirmar con fotos reales si se suavizan.
 
 **Depende del titular**
 - [x] Receptor de informes de error instalado en el VPS (fase 18, 5 oct 2026): servicio `informe` activo, nginx con

@@ -37,7 +37,7 @@ export const archivoTopic = { id:"archivo", title:"Archivo y documentos",
         <li id="file-clipboard-new"><b>Nuevo desde el portapapeles.</b> La imagen copiada (una captura, una imagen de la web…)
           se abre como documento nuevo, en su pestaña y con su tamaño, aunque ya tengas otra foto abierta.</li>
         <li id="file-save"><b>Guardar (Ctrl+S).</b> En Chrome y Edge de ordenador, una foto JPEG, PNG o WebP abierta con
-          «Abrir imagen» se guarda encima del mismo archivo, con sus metadatos y sin descargar otra copia. La primera vez pide
+          «Abrir imagen» (o arrastrada a la ventana) se guarda encima del mismo archivo, con sus metadatos y sin descargar otra copia. La primera vez pide
           confirmación: el original se sustituye. En el móvil, en Safari y Firefox, o con otros formatos, Guardar guarda el proyecto.</li>
         <li id="file-alpha"><b>Transparencia al guardar.</b> Lo que se guarda en un formato sin capas
           (JPEG, PNG, WebP, AVIF, TIFF, PDF, GIF) es el <b>acoplado de las capas visibles</b>: lo que ves. Si

@@ -21,10 +21,21 @@ export const basicTopic = { id:"basic", title:"Realify Basic (la app sencilla)",
           su nombre. Al elegir uno aparece la <b>intensidad</b>. Los ajustes de Ajustar trabajan encima del estilo.</li>
         <li><b>Recortar.</b> Arrastra el marco por sus asas; <b>Girar</b> 90°, <b>Voltear</b>, <b>Proporción</b> (libre, original, 1:1,
           4:3, 3:2, 16:9, 3:4, 2:3, 9:16, Post y Historia de Instagram) y las reglas <b>Enderezar</b>, <b>Vertical</b> y <b>Horizontal</b>.</li>
+        <li id="basic-auto"><b>Auto con IA.</b> «Auto» mira la foto con una red neuronal pequeña (entrenada con fotos retocadas por
+          expertos) y le aplica una tabla de color hecha para ella: exposición, contraste y color. La regla de Auto ajusta su intensidad
+          y el resto de ajustes trabajan encima. La primera vez descarga el modelo (menos de 1 MB); sin conexión esa primera vez, se usa
+          el Auto clásico, que rellena los deslizadores.</li>
+        <li id="basic-lut"><b>LUT (.cube).</b> En Estilos, <b>+ LUT</b> carga una tabla de color de Lightroom, Photoshop, DaVinci
+          Resolve o Capture One. Queda guardada en este navegador con su miniatura, con intensidad como cualquier estilo; la <b>×</b> la
+          quita.</li>
+        <li id="basic-comparar"><b>Comparar.</b> Mantén pulsado el botón de los dos cuadros (junto a «···»), o la tecla <b>C</b>, para ver la
+          foto original; al soltar vuelve tu edición.</li>
         <li id="basic-calidad"><b>Calidad.</b> Los ajustes de color, luces, contraste y viñeta se calculan en luz lineal y con decimales, y
           la foto se redondea una sola vez al final: sin bandas en cielos y degradados. Lo que la exposición quema, «Luces altas» lo
           recupera con su color. Reducir ruido quita casi todo el ruido de color y solo el de luminancia que hace falta, y la nitidez
-          es lo último que se aplica. Los JPEG se guardan con MozJPEG (más calidad por el mismo peso).</li>
+          es lo último que se aplica, calculada para el tamaño final (la vista previa muestra el mismo enfoque que tendrá la copia). La
+          vista previa usa la resolución de tu pantalla, con un tope según la memoria del dispositivo. Los JPEG se guardan con MozJPEG (más
+          calidad por el mismo peso).</li>
         <li><b>Sin pérdida.</b> La foto original no se toca: deshacer y rehacer guardan solo los valores, y la copia se calcula siempre
           desde el original a resolución completa.</li>
         <li id="basic-traspaso"><b>Pasar la foto de una app a otra.</b> En Realify: <b>Archivo → Abrir en Realify Basic…</b> (y en el cajón

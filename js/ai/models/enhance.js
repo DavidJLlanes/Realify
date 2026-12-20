@@ -41,6 +41,11 @@ export const ENHANCE = {
   /* ── Quitar desenfoque: NAFNet GoPro width32 (megvii-research, MIT), exportado a ONNX con tools/models/exportar-nafnet.py y con
         los pesos grandes en fp16 (tools/models/pesos-fp16.py; 98 dB de diferencia con el original). Entrada RGB 0-1
         [1,3,alto,ancho] con alto y ancho MÚLTIPLOS DE 16 (la app rellena el borde de cada tesela); salida igual. Incluido en la web. ── */
+  /* ── Auto con IA (Realify Basic): LUT 3D adaptativa de Zeng et al. (js/ai/autolut.js, JavaScript puro, sin ONNX). Pesos
+        entrenados con MIT-Adobe FiveK (licencia de investigación): uso NO comercial. ── */
+  autolut:  { url: LOCAL + "autolut/autolut-fivek.bin", size: 865250,
+              sha256: "ec1299e8e6e6f5f2ecafc106d79360e603f1af74ddff621064d60eab9c556874",
+              label: "Auto con IA (LUT 3D adaptativa)", license: "Apache-2.0 · datos FiveK no comerciales", noncommercial: true, js: true },
   nafnet:   { url: LOCAL + "nafnet/nafnet_gopro_w32_fp16.onnx", size: 34961419,
               sha256: "2650545a4831f6468399fcb400e8ab7d7e560c1742c11111dc3691c48c8108fb",
               tile: 256, multiple: 16, label: "NAFNet (quitar desenfoque)", license: "MIT" }

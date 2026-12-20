@@ -127,3 +127,47 @@ export function applyCubeLut(data, lut, intensity = 100){
   }
   return data;
 }
+
+/* ── Versión de precisión (Realify Basic y Auto con IA) ──────────────────────
+   Interpolación TETRAÉDRICA (la de los programas de etalonaje: usa 4 nodos del cubo en vez de 8, así que no mezcla esquinas
+   opuestas y los grises siguen siendo grises), resultado en coma flotante y un solo redondeo con tramado (sin bandas).
+   La función de siempre (applyCubeLut, trilineal) no cambia: es la que usa el filtro LUT de Realify. */
+function tetra3D(lut, r, g, b, out){
+  const n = lut.size, last = n - 1, d = lut.data;
+  const fr = r * last, fg = g * last, fb = b * last;
+  const r0 = Math.min(last - 1, Math.floor(fr)), g0 = Math.min(last - 1, Math.floor(fg)), b0 = Math.min(last - 1, Math.floor(fb));
+  const x = fr - r0, y = fg - g0, z = fb - b0;
+  const at = (ri, gi, bi) => ((r0 + ri) + (g0 + gi) * n + (b0 + bi) * n * n) * 3;
+  const c000 = at(0, 0, 0), c111 = at(1, 1, 1);
+  let cA, cB, wA, wB, w0, w1;
+  if(x >= y){
+    if(y >= z){ cA = at(1, 0, 0); cB = at(1, 1, 0); w0 = 1 - x; wA = x - y; wB = y - z; w1 = z; }
+    else if(x >= z){ cA = at(1, 0, 0); cB = at(1, 0, 1); w0 = 1 - x; wA = x - z; wB = z - y; w1 = y; }
+    else { cA = at(0, 0, 1); cB = at(1, 0, 1); w0 = 1 - z; wA = z - x; wB = x - y; w1 = y; }
+  }else{
+    if(z >= y){ cA = at(0, 0, 1); cB = at(0, 1, 1); w0 = 1 - z; wA = z - y; wB = y - x; w1 = x; }
+    else if(z >= x){ cA = at(0, 1, 0); cB = at(0, 1, 1); w0 = 1 - y; wA = y - z; wB = z - x; w1 = x; }
+    else { cA = at(0, 1, 0); cB = at(1, 1, 0); w0 = 1 - y; wA = y - x; wB = x - z; w1 = z; }
+  }
+  for(let k = 0; k < 3; k++) out[k] = d[c000 + k] * w0 + d[cA + k] * wA + d[cB + k] * wB + d[c111 + k] * w1;
+}
+const ruido = i => { let h = Math.imul(i ^ 0x9e3779b9, 0x85ebca6b); h ^= h >>> 13; h = Math.imul(h, 0xc2b2ae35); h ^= h >>> 16; return ((h & 255) + ((h >>> 8) & 255)) / 256 - 1; };
+
+/**
+ * Como applyCubeLut pero con interpolación tetraédrica (o trilineal, `{ trilineal: true }`, la que usan los modelos de IA que se
+ * entrenaron con ella), cálculo en coma flotante y tramado al volver a 8 bits. Las tablas 1D se aplican igual que antes.
+ * @param {Uint8ClampedArray} data RGBA (se modifica) · @param {object} lut de parseCube · @param {number} intensity 0..100
+ */
+export function applyCubeLutPreciso(data, lut, intensity = 100, { trilineal = false } = {}){
+  const t = Math.max(0, Math.min(100, intensity)) / 100;
+  if(!lut || t === 0) return data;
+  const [minR, minG, minB] = lut.min, spanR = lut.max[0] - minR, spanG = lut.max[1] - minG, spanB = lut.max[2] - minB;
+  const sample = lut.dim === 3 ? (trilineal ? sample3D : tetra3D) : sample1D, out = [0, 0, 0];
+  const unit = v => v < 0 ? 0 : v > 1 ? 1 : v;
+  for(let i = 0, px = 0; i < data.length; i += 4, px++){
+    sample(lut, unit((data[i] / 255 - minR) / spanR), unit((data[i + 1] / 255 - minG) / spanG), unit((data[i + 2] / 255 - minB) / spanB), out);
+    const d = ruido(px) * 0.5;
+    for(let k = 0; k < 3; k++) data[i + k] = Math.round(data[i + k] + (unit(out[k]) * 255 - data[i + k]) * t + d);
+  }
+  return data;
+}

@@ -15,7 +15,7 @@ import { view } from "../../../core/view.js";
 import { emit, on } from "../../../core/bus.js";
 import { boundsOf } from "../../selection/selection.js";
 import { moveContentAware } from "../contentmove.js";
-import { makeGrid, renderLiquify, applyStroke, relaxGrid, isIdentityGrid, resetGrid, paintFreeze, drawFreeze } from "../liquify.js";
+import { makeGrid, renderLiquify, applyStroke, relaxGrid, isIdentityGrid, resetGrid, paintFreeze, crearMascara, pintarMascara, vaciarMascara, reponerCongelado, dibujarMascara } from "../liquify.js";
 import { COARSE } from "../../../core/device.js";
 import { svg, requirePaintable, drawSnapLines, state, cursorPos } from "./shared.js";
 import { current, setTool } from "../tool-current.js";
@@ -585,22 +585,27 @@ function liqSessionBegin(layer){
     }
   }
   // Lo congelado sobrevive a que la sesión se rehaga (deshacer, otra capa y volver): se guarda por capa y tamaño.
-  if(liqFreeze && liqFreeze.layerId === layer.id && liqFreeze.w === doc.w && liqFreeze.h === doc.h) grid.freeze = liqFreeze.data;
-  liqSession = { layerId: layer.id, original, grid, proxy, proxyScale, preview };
+  const mismo = liqFreeze && liqFreeze.layerId === layer.id && liqFreeze.w === doc.w && liqFreeze.h === doc.h;
+  if(mismo) grid.freeze = liqFreeze.data;
+  const mask = mismo && liqFreeze.mask ? liqFreeze.mask : crearMascara(doc.w, doc.h);
+  liqSession = { layerId: layer.id, original, grid, proxy, proxyScale, preview, mask };
 }
 
 /* ── congelar (Licuar) ─────────────────────────────────────────── */
-let liqFreeze = null;        // { layerId, w, h, data } · la máscara de congelado de la última capa licuada
+let liqFreeze = null;        // { layerId, w, h, data, mask } · lo congelado de la última capa licuada (por puntos y por píxel)
 const congelando = () => state.liqMode === "freeze" || state.liqMode === "thaw";
 function liqFreezeStroke(from, to){
   if(!liqSession) return;
   const g = liqSession.grid;
-  paintFreeze(g, from, to, Math.max(1, state.liqSize / 2), (state.liqMode === "freeze" ? 1 : -1) * Math.max(0.05, state.liqStrength / 100));
-  liqFreeze = { layerId: liqSession.layerId, w: doc.w, h: doc.h, data: g.freeze };
+  const radio = Math.max(1, state.liqSize / 2), cantidad = (state.liqMode === "freeze" ? 1 : -1) * Math.max(0.05, state.liqStrength / 100);
+  paintFreeze(g, from, to, radio, cantidad);                     // los puntos de la rejilla no se mueven…
+  pintarMascara(liqSession.mask, from, to, radio, cantidad);     // …y los píxeles pintados se reponen del original (borde fino)
+  liqFreeze = { layerId: liqSession.layerId, w: doc.w, h: doc.h, data: g.freeze, mask: liqSession.mask };
   scheduleOverlay();
 }
 export function thawLiquify(){
   if(liqSession?.grid.freeze) liqSession.grid.freeze.fill(0);
+  if(liqSession?.mask) vaciarMascara(liqSession.mask);
   liqFreeze = null;
   scheduleOverlay();
 }
@@ -616,9 +621,10 @@ function liqGridSnapshot(){
    redibuja directamente a resolución completa. */
 function liqRedraw(layer, full = true){
   if(!liqSession || liqSession.layerId !== layer.id) return;
-  const { original, grid, proxy, proxyScale, preview } = liqSession;
+  const { original, grid, proxy, proxyScale, preview, mask } = liqSession;
   if(!full && proxy){
     renderLiquify(preview.getContext("2d"), proxy, grid, preview.width, preview.height, proxyScale);
+    reponerCongelado(preview.getContext("2d"), proxy, mask, preview.width, preview.height);
     const x = layer.ctx;
     x.save();
     x.clearRect(0, 0, doc.w, doc.h);
@@ -627,6 +633,7 @@ function liqRedraw(layer, full = true){
     x.restore();
   } else {
     renderLiquify(layer.ctx, original, grid, doc.w, doc.h);
+    reponerCongelado(layer.ctx, original, mask, doc.w, doc.h);
   }
 }
 
@@ -672,7 +679,7 @@ export function resetLiquify(){
 }
 
 function drawLiquifyCursor(ctx){
-  if(liqSession && liqSession.layerId === activeLayer()?.id) drawFreeze(ctx, liqSession.grid);
+  if(liqSession && liqSession.layerId === activeLayer()?.id) dibujarMascara(ctx, liqSession.mask, doc.w, doc.h);
   if(!cursorPos) return;
   const r = state.liqSize / 2;
   ctx.strokeStyle = "rgba(255,255,255,.85)";

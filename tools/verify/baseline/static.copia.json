@@ -619,6 +619,7 @@
   ],
   "basic/js/app/session.js": [
    "cambiar",
+   "cambiarAuto",
    "cambiarEstilo",
    "cambiarRecorte",
    "cerrar",
@@ -662,7 +663,8 @@
   ],
   "basic/js/engine/estilo.js": [
    "cargarEstilos",
-   "pasoEstilo"
+   "pasoEstilo",
+   "registrarLut"
   ],
   "basic/js/engine/geometria.js": [
    "RATIOS",
@@ -678,9 +680,11 @@
   ],
   "basic/js/engine/pipeline.js": [
    "aplicarReceta",
+   "cargarAutoIA",
    "cargarEstilos",
    "crearCadena",
-   "esNeutra"
+   "esNeutra",
+   "registrarLut"
   ],
   "basic/js/engine/tono.js": [
    "hayContraste",
@@ -1088,20 +1092,6 @@
    "detectComb",
    "detectELA",
    "runAll"
-  ],
-  "js/analysis/metrics.js": [
-   "LAP",
-   "METRICS",
-   "clamp01",
-   "measureAll",
-   "metricBlocks",
-   "metricChannels",
-   "metricField",
-   "metricGrid",
-   "metricShot",
-   "noiseField",
-   "pearson",
-   "sampleOut"
   ],
   "js/analysis/provenance.js": [
    "describeProvenance",
@@ -2166,13 +2156,17 @@
   "js/editor/tools/liquify.js": [
    "applyDab",
    "applyStroke",
-   "drawFreeze",
+   "crearMascara",
+   "dibujarMascara",
    "isIdentityGrid",
    "makeGrid",
    "paintFreeze",
+   "pintarMascara",
    "relaxGrid",
    "renderLiquify",
-   "resetGrid"
+   "reponerCongelado",
+   "resetGrid",
+   "vaciarMascara"
   ],
   "js/editor/tools/paint.js": [
    "cloneStamp",
@@ -4203,6 +4197,7 @@
   ],
   "js/filters/lut/engine.js": [
    "applyCubeLut",
+   "applyCubeLutPreciso",
    "parseCube"
   ],
   "js/filters/lut/ui.js": [
@@ -5821,6 +5816,48 @@
   "js/filters/library/basic/local-contrast.js": [
    "clarity",
    "guidedBase"
+  ],
+  "js/analysis/plausibility.js": [
+   "LAP",
+   "METRICS",
+   "clamp01",
+   "measureAll",
+   "metricBlocks",
+   "metricChannels",
+   "metricField",
+   "metricGrid",
+   "metricShot",
+   "noiseField",
+   "pearson",
+   "sampleOut"
+  ],
+  "js/io/save-in-place.js": [
+   "abrirConPermiso",
+   "guardar",
+   "puedeGuardarEncima",
+   "registrarPermiso"
+  ],
+  "basic/js/app/autoia.js": [
+   "pesosDeLaFoto"
+  ],
+  "basic/js/app/luts.js": [
+   "anadirLut",
+   "asegurarLut",
+   "borrarLut",
+   "listarLuts",
+   "lutsDe"
+  ],
+  "basic/js/engine/autoia.js": [
+   "URL_AUTO",
+   "cargarAutoIA",
+   "hayAuto",
+   "pasoAuto"
+  ],
+  "js/ai/autolut.js": [
+   "cargarAutoLut",
+   "leerAutoLut",
+   "lutAuto",
+   "pesosAuto"
   ]
  },
  "dirEdges": {
