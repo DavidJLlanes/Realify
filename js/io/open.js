@@ -50,7 +50,7 @@ async function keepHighDepth(file, bmp, w, h){
 }
 
 /* Límite de tamaño: ver `docSizeLimit` en core/device.js. */
-const limitFor = docSizeLimit;
+const limitFor = (w, h) => docSizeLimit(w, h, { photo: true });
 
 export async function openFile(file){
   if(!file) return;

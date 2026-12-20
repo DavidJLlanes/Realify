@@ -142,7 +142,7 @@ const enc = v => { v = v <= 0 ? 0 : v >= 1 ? 1 : v; return 255 * (v <= .0031308 
 export function hasWideGamut(source){
   if(!p3Supported() || !source?.width || !source?.height) return false;
   try{
-    const k = Math.min(1, 256 / Math.max(source.width, source.height));
+    const k = Math.min(1, 384 / Math.max(source.width, source.height));
     const w = Math.max(1, Math.round(source.width * k)), h = Math.max(1, Math.round(source.height * k));
     const read = space => {
       const c = document.createElement("canvas"); c.width = w; c.height = h;
@@ -164,6 +164,9 @@ export function hasWideGamut(source){
         if(Math.abs(v - p3[i + c]) > 4){ out++; break; }
       }
     }
-    return n > 0 && out / n > 0.002;
+    /* Basta con unos pocos píxeles fuera de sRGB: una foto sRGB da diferencias de
+       redondeo (≤ 4) y nunca llega aquí; una foto P3 con poco color intenso
+       (la típica de iPhone) tenía menos del 0,2 % y se recortaba a sRGB. */
+    return n > 0 && out >= 3;
   }catch{ return false; }
 }

@@ -43,16 +43,24 @@ export const galleryAccept = full => isAndroid() ? "image/*" : full;
    a 2400 px; en escritorio, a 8192. Devuelve [ancho, alto, reducida].
    La usan al abrir imágenes (io/open.js) y al pasar un RAW revelado
    al editor (plugins/raw/index.js). */
-export function docSizeLimit(w, h, { highQuality = false } = {}){
+export function docSizeLimit(w, h, { highQuality = false, photo = false } = {}){
   const coarse = matchMedia("(pointer:coarse)").matches || matchMedia("(max-width:900px)").matches;
   /* El límite normal mantiene el editor ligero. Herramientas cuyo resultado
      ES la foto final (RAW/HDR) pueden pedir el techo de alta calidad: 4096
      en móvil sigue por debajo de los lienzos problemáticos de Safari para
-     proporciones fotográficas habituales, y evita el antiguo salto a 2400. */
-  const LIM = coarse ? (highQuality ? 4096 : 2400) : 8192;
+     proporciones fotográficas habituales, y evita el antiguo salto a 2400.
+     `photo`: al ABRIR una foto (io/open.js) se usa ese mismo techo de 4096
+     —una foto de iPhone de 12 MP mide 4032 px y no debe perder un 40 % de
+     su detalle nada más abrirla—, pero además con un tope de área
+     (AREA_MOVIL) para que una foto casi cuadrada no roce los 16,7 MP que
+     Safari no dibuja. El resto de funciones (apilado, escáner…) siguen
+     con el límite normal. */
+  const LIM = coarse ? ((highQuality || photo) ? 4096 : 2400) : 8192;
+  const AREA_MOVIL = 12.6e6;
   const m = Math.max(w, h);
-  if(m <= LIM) return [w, h, false];
-  const s = LIM / m;
+  let s = m > LIM ? LIM / m : 1;
+  if(coarse && photo && w * h * s * s > AREA_MOVIL) s = Math.sqrt(AREA_MOVIL / (w * h));
+  if(s >= 1) return [w, h, false];
   return [Math.max(1, Math.round(w * s)), Math.max(1, Math.round(h * s)), true];
 }
 

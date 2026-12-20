@@ -115,7 +115,7 @@ export const CHAIN = [
     params:[
       {k:"amt",   label:"Intensidad",  v:38},
       {k:"ext",   label:"Extensión",   v:46, mode:"keep"},
-      {k:"desat", label:"Desaturación", v:34}
+      {k:"desat", label:"Desaturación", v:15}
     ]
   },
   {
@@ -143,7 +143,7 @@ export const CHAIN = [
     id:"bayer", name:"Mosaico Bayer", on:true,
     note:"Simula muestreo RGGB y reconstrucción bilineal, que pueden introducir cremallera y falso color en detalle fino. Un patrón CFA añadido no autentica una captura de cámara.",
     params:[
-      {k:"amt", label:"Mezcla", v:70}
+      {k:"amt", label:"Mezcla", v:50}
     ]
   },
   {
@@ -205,7 +205,7 @@ export const CHAIN = [
       {k:"tint", label:"Tinte verde/magenta", v:9, min:-100},
       {k:"exp",  label:"Exposición", v:6, min:-100},
       {k:"scur", label:"Curva en S", v:30},
-      {k:"sat",  label:"Saturación", v:-12, min:-100}
+      {k:"sat",  label:"Saturación", v:-4, min:-100}
     ]
   },
   {
@@ -261,7 +261,7 @@ export const CHAIN = [
     id:"warp", name:"Micro-deformación", on:true,
     note:"Desplazamiento subpíxel variable que modifica la textura y las correlaciones locales. Su visibilidad depende de la imagen y de la amplitud; no garantiza eliminar las huellas de un generador.",
     params:[
-      {k:"amp",  label:"Amplitud", v:26},
+      {k:"amp",  label:"Amplitud", v:16},
       {k:"freq", label:"Escala",   v:44, mode:"keep"}
     ]
   },
@@ -269,7 +269,7 @@ export const CHAIN = [
     id:"chroma", name:"Submuestreo de croma", on:true,
     note:"El color se guarda a la mitad de resolución y sangra por encima de los bordes. El códec de la etapa siguiente vuelve a hacerlo por su cuenta, así que esto se acumula: por eso el valor por defecto es moderado.",
     params:[
-      {k:"amt", label:"Mezcla", v:55}
+      {k:"amt", label:"Mezcla", v:35}
     ]
   },
   {
