@@ -1,8 +1,8 @@
 export const RAW_VERSION = 2;
 
 export const GROUPS = [
-  ["motor", "Motor RAW"], ["perfil", "Perfil"], ["luz", "Luz"], ["color", "Color"],
-  ["detalle", "Detalle"], ["optica", "Óptica"], ["efectos", "Efectos"]
+  ["perfil", "Perfil"], ["luz", "Luz"], ["color", "Color"],
+  ["detalle", "Detalle"], ["optica", "Óptica"], ["efectos", "Efectos"], ["motor", "Avanzado"]
 ];
 
 export const CONTROLS = [
@@ -44,9 +44,16 @@ export const CONTROLS = [
   { group:"motor", key:"cameraProfile", label:"Perfil ICC de cámara", type:"text", engine:true },
   { group:"motor", key:"badPixels", label:"Mapa de píxeles defectuosos", type:"text", engine:true },
   { group:"motor", key:"darkFrame", label:"Fotograma oscuro (PGM)", type:"text", engine:true },
-  { group:"perfil", key:"wb", label:"Balance de blancos", type:"choice", options:[["camera","Como se tomó"],["auto","Automático"],["daylight","Luz día"],["cloudy","Nublado"],["shade","Sombra"],["tungsten","Tungsteno"],["fluorescent","Fluorescente"],["flash","Flash"]] },
-  { group:"perfil", key:"temperature", label:"Temperatura", min:-100, max:100, step:1, unit:"" },
-  { group:"perfil", key:"tint", label:"Matiz", min:-100, max:100, unit:"" },
+  // `only`: "raw" = RAW con datos de color de la cámara (balance en kelvin) · "photo" = el resto (balance relativo) · "look" = con ajustes importados
+  { group:"perfil", key:"profile", only:"raw", label:"Perfil de tono", type:"choice", options:[["camera","Como la cámara"],["standard","Estándar"],["linear","Neutro (plano)"]] },
+  { group:"perfil", key:"wbRaw", only:"raw", label:"Balance de blancos", type:"choice", options:[["camera","Como se tomó"],["auto","Automático"],["daylight","Luz día"],["cloudy","Nublado"],["shade","Sombra"],["tungsten","Tungsteno"],["fluorescent","Fluorescente"],["flash","Flash"],["custom","Personalizado"]] },
+  { group:"perfil", key:"kelvin", only:"raw", label:"Temperatura", min:2000, max:12000, step:50, unit:" K" },
+  { group:"perfil", key:"kelvinTint", only:"raw", label:"Matiz", min:-150, max:150, step:1, unit:"" },
+  { group:"perfil", key:"wb", only:"photo", label:"Balance de blancos", type:"choice", options:[["camera","Como se tomó"],["auto","Automático"],["daylight","Luz día"],["cloudy","Nublado"],["shade","Sombra"],["tungsten","Tungsteno"],["fluorescent","Fluorescente"],["flash","Flash"]] },
+  { group:"perfil", key:"temperature", only:"photo", label:"Temperatura", min:-100, max:100, step:1, unit:"" },
+  { group:"perfil", key:"tint", only:"photo", label:"Matiz", min:-100, max:100, unit:"" },
+  { group:"perfil", key:"lookOn", only:"look", label:"Curvas y color importados", type:"toggle" },
+  { group:"perfil", key:"xmp", label:"Ajustes de Lightroom (.xmp)", type:"action", button:"Importar .xmp…" },
   { group:"luz", key:"exposure", label:"Exposición", min:-5, max:5, step:.05, unit:" EV" },
   { group:"luz", key:"contrast", label:"Contraste", min:-100, max:100, unit:"" },
   { group:"luz", key:"highlights", label:"Altas luces", min:-100, max:100, unit:"" },
@@ -75,7 +82,7 @@ export const defaults = () => ({
   bright:1, threshold:0, autoBrightThr:.01, adjustMaximumThr:.75, expShift:1, expPreser:0,
   halfSize:false, fourColorRgb:false, highlight:5, useCameraMatrix:1, outputColor:1,
   outputBps:16, outputTiff:false, outputFlags:0, userFlip:-1, userQual:3, userBlack:-1,
-  userCblack:"-1,-1,-1,-1", userSat:0,
+  userCblack:"", userSat:0,
   medPasses:0, useFujiRotate:-1, greenMatching:false, dcbIterations:-1, dcbEnhanceFl:false,
   fbddNoiserd:0, expCorrec:false, noAutoScale:false, noInterpolation:false, noAutoBright:true,
   greybox:"", cropbox:"", aber:"", gamm:"1,1", userMul:"",
@@ -83,14 +90,18 @@ export const defaults = () => ({
   exposure:0, contrast:0, highlights:0, shadows:0, whites:0, blacks:0,
   vibrance:0, saturation:0, hue:0, sharpen:0, noise:0, colorNoise:0,
   ca:0, lensVignette:0, clarity:0, texture:0, dehaze:0, vignette:0, grain:0,
-  premium:false, space:"srgb", lensProfile:false
+  premium:false, space:"srgb", lensProfile:false,
+  // Sólo RAW: sin perfil ni kelvin el revelado parte de lo que da la cámara (HDR y apilado necesitan la respuesta lineal)
+  profile:"linear", wbRaw:"camera", kelvin:5500, kelvinTint:0, lookOn:true, look:null
 });
 
 export const normalize = value => {
   const state={...defaults(),...(value||{}),version:RAW_VERSION};
   state.premium=!!state.premium;
   if(state.temperature>100)state.temperature=(state.temperature-5500)/65;
+  if(state.look&&typeof state.look!=='object')state.look=null;
   for(const item of CONTROLS){
+    if(item.type==='action')continue;
     if(item.type==='choice'){if(!item.options.some(([key])=>key===state[item.key]))state[item.key]=defaults()[item.key];}
     else if(item.type==='toggle')state[item.key]=!!state[item.key];
     else if(item.type==='text')state[item.key]=typeof state[item.key]==='string'?state[item.key]:'';
@@ -103,5 +114,6 @@ export const controlsFor = group => CONTROLS.filter(item => item.group === group
 export const valueText = (item, value) => item.type === "choice"
   ? (item.options.find(option => option[0] === value)?.[1] || value)
   : item.type === "toggle" ? (value ? "Activado" : "Desactivado")
+  : item.type === "action" ? ""
   : item.type === "text" ? (value || "Vacío")
   : `${Number(value).toFixed(item.step && item.step < 1 ? 2 : 0)}${item.unit || ""}`;

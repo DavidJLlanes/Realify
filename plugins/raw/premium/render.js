@@ -5,7 +5,8 @@
    la de 16 bits. Guarda en caché, por fuente, los píxeles de un
    ráster y los mapas de baja resolución.
    ═══════════════════════════════════════════════════════════════ */
-import { premiumParams, mapsKey } from "./core.js";
+import { mapsKey } from "./core.js";
+import { premiumParams } from "./params.js";
 import { computeMaps, renderRows, downscale, sourceRowsFor, encode8, encode16 } from "./cpu.js";
 import { wbGains } from "../tone.js";
 
@@ -31,7 +32,7 @@ export function premiumSource(source){
 }
 
 export function prepare(source, settings){
-  const src = premiumSource(source), P = premiumParams(settings, wbGains(settings));
+  const src = premiumSource(source), P = premiumParams(settings, wbGains(settings), src);
   const key = mapsKey(settings) + "|" + P.epsChroma;
   let m = mapsCache.get(src);
   if(!m || m.key !== key){ m = { key, maps: computeMaps(src, P) }; mapsCache.set(src, m); }
@@ -55,8 +56,8 @@ export function renderPremiumLinear(source, settings, d0, d1, outW, outH){
   let lin;
   if(outW === W && outH === H) lin = renderRows(src, P, maps, d0, d1, true);
   else { const s = outH / H, [y0, y1] = sourceRowsFor(d0, d1, s, H); lin = downscale(renderRows(src, P, maps, y0, y1, true), W, y0, y1 - y0, outW, d0, d1, s); }
-  const out = new Uint16Array(lin.length);
-  for(let i = 0; i < lin.length; i++) out[i] = Math.max(0, Math.min(65535, Math.round(lin[i] * 16384)));
+  const out = new Uint16Array(lin.length), k = 16384 / (src.hl || 1);   // la fusión HDR trabaja con el blanco del sensor en 1: sin la compensación de altas luces
+  for(let i = 0; i < lin.length; i++) out[i] = Math.max(0, Math.min(65535, Math.round(lin[i] * k)));
   return out;
 }
 

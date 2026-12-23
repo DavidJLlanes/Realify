@@ -17,7 +17,10 @@
    que en la CPU, para que la vista previa y el resultado coincidan.
    ═══════════════════════════════════════════════════════════════ */
 import { Y2020, MID, R_COARSE, R_CHROMA, EPS_COARSE, EPS_HAZE, SRGB_TO_2020, REC2020_TO_SRGB,
-         OK_M1_2020, OK_M2, OK_M2_INV, OK_M1_INV_SRGB, SHOULDER, glMat3, mapSize, mapsKey, premiumParams } from "./core.js";
+         OK_M1_2020, OK_M2, OK_M2_INV, OK_M1_INV_SRGB, SHOULDER, glMat3, mapSize, mapsKey } from "./core.js";
+import { premiumParams } from "./params.js";
+import { LO, HI, CURVE_N } from "../profile.js";
+import { LOOK_GLSL } from "../gpu-preview.js";
 import { wbGains } from "../tone.js";
 
 const f = n => { const s = String(n); return s.includes(".") || s.includes("e") ? s : s + ".0"; };
@@ -35,7 +38,7 @@ const prep = head + `
 uniform sampler2D image;
 uniform bool linearSource;
 uniform mat3 toWide;
-uniform vec3 wb;
+uniform mat3 wb;
 uniform vec2 size;       // vista
 uniform float lensVig, ca;
 vec3 dec(vec3 c){return linearSource?c:mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));}
@@ -52,7 +55,7 @@ void main(){
   if(ca!=0.){vec2 d=pos*ca;c.r=chan(vec2(p)+d,0);c.b=chan(vec2(p)-d,2);}
   float half_=max(size.x,size.y)*.5;
   if(lensVig!=0.){vec2 d=pos/half_;float e=min(1.,dot(d,d));c*=exp2(lensVig*e*e*.8);}
-  c*=wb;
+  c=max(wb*c,vec3(0));
   outColor=vec4(c,log2(max(dot(c,YW),1e-6)));
 }`;
 
@@ -117,7 +120,10 @@ void main(){
   outColor=vec4(a,m*(1.-a),m,s3/n3);
 }`;
 
-const final = head + `
+const final = head + LOOK_GLSL + `
+uniform sampler2D curveTex;
+uniform bool useCurve;
+float sceneCurve(float L){float q=clamp((L-(${f(LO)}))/${f(HI-LO)}*${f(CURVE_N-1)},0.,${f(CURVE_N-1)});int k=min(${CURVE_N-2},int(q));return mix(texelFetch(curveTex,ivec2(k,0),0).r,texelFetch(curveTex,ivec2(k+1,0),0).r,q-float(k));}
 uniform sampler2D prepTex, fineTex, mapA, mapB;
 uniform vec2 size, msize;
 uniform bool original, useFine;
@@ -193,7 +199,7 @@ void main(){
   }
   float Ys=dot(c,YW);
   if(Ys>0.){
-    float lin=MID+contrast*log2(Ys/.18)-white,z=-SHOULDER*lin;
+    float lin=MID+contrast*(useCurve?sceneCurve(log2(Ys))-MID:log2(Ys/.18))-white,z=-SHOULDER*lin;
     float yd=min(1.,exp2((z>30.?lin:-log(1.+exp(z))/SHOULDER)+white));
     if(blacks!=0.){float q=1.-min(1.,yd),q2=q*q;yd=max(0.,yd+blacks*q2*q2*q2);}
     c*=yd/Ys;
@@ -207,6 +213,7 @@ void main(){
     if(saturation!=1.||vibrance!=0.){float C=length(lab.yz);lab.yz*=saturation*(1.+vibrance*.8*(1.-sm(0.,.18,C)));}
     s=gamut(lab);
   }
+  if(useLook){vec3 q=lookUp(enc(s));s=mix(q/12.92,pow((q+.055)/1.055,vec3(2.4)),step(vec3(.04045),q));}
   if(vignette!=0.){vec2 d=(vec2(p)+.5-size*.5)/(max(size.x,size.y)*.5);float e=min(1.,dot(d,d));s*=exp2(-vignette*e*e*.8);}
   float l=min(1.,dot(s,vec3(.2126,.7152,.0722)));
   float n=grain!=0.?grainAt(gx,gy)*grain*.035*(1.-l*l):0.;
@@ -255,14 +262,14 @@ export class PremiumGPU {
   render(s, original, full){
     const gl = this.gl, b = this.base, W = b.canvas.width, H = b.canvas.height;
     this.size = [W, H];
-    const P = premiumParams(s, wbGains(s));
+    const P = premiumParams(s, wbGains(s), b);
     // La vista previa se muestra en el espacio de salida elegido (Display P3: sin recortar a sRGB)
     if("drawingBufferColorSpace" in gl && gl.drawingBufferColorSpace !== P.space){ try{ gl.drawingBufferColorSpace = P.space; }catch{} }
     const prepT = this.target("prep", W, H);
     this.pass(this.p.prep, prepT, [["image", b.input]], u => {
       gl.uniform1i(u.linearSource, b.linearSource ? 1 : 0);
       gl.uniformMatrix3fv(u.toWide, false, glMat3(SRGB_TO_2020));
-      gl.uniform3fv(u.wb, P.wb); gl.uniform2f(u.size, W, H);
+      gl.uniformMatrix3fv(u.wb, false, glMat3(P.wbm)); gl.uniform2f(u.size, W, H);
       gl.uniform1f(u.lensVig, P.lensVignette);
       gl.uniform1f(u.ca, P.ca);
     });
@@ -283,9 +290,11 @@ export class PremiumGPU {
       chain(1, R_CHROMA, [P.epsChroma, P.epsChroma], "mapB");
       this.mapsKey = key;
     }
+    const curveT = this.curveTexture(P.curve);
     const fineT = this.target("fine", W, H);
     this.pass(this.p.fine, fineT, [["prepTex", prepT.t]], u => gl.uniform1f(u.epsFine, P.epsFine));
-    this.pass(this.p.final, null, [["prepTex", prepT.t], ["fineTex", fineT.t], ["mapA", this.tex.mapA.t], ["mapB", this.tex.mapB.t]], u => {
+    this.pass(this.p.final, null, [["prepTex", prepT.t], ["fineTex", fineT.t], ["mapA", this.tex.mapA.t], ["mapB", this.tex.mapB.t], ["curveTex", curveT]], u => {
+      gl.uniform1i(u.useCurve, P.curve ? 1 : 0); b.bindLook(u, s, 6);
       gl.uniform2f(u.size, W, H); gl.uniform2f(u.msize, mw, mh);
       gl.uniform1i(u.original, original ? 1 : 0);
       for(const k of ["exposure", "noise", "colorNoise", "dehaze", "shadows", "highlights", "clarity", "sharpen", "contrast", "white", "blacks", "saturation", "vibrance", "hue", "vignette", "grain"]) gl.uniform1f(u[k], P[k]);
@@ -295,10 +304,23 @@ export class PremiumGPU {
       gl.uniformMatrix3fv(u.okM2i, false, glMat3(OK_M2_INV)); gl.uniformMatrix3fv(u.okM1i, false, glMat3(P.out.M1i));
     });
   }
+  /* Curva del perfil (profile.js) como textura de una fila; se sube sólo si cambia */
+  curveTexture(curve){
+    const gl = this.gl, key = curve ? curve[60] + "|" + curve[150] + "|" + curve[190] : "";
+    if(!this.curve) this.curve = gl.createTexture();
+    if(this.curveKey !== key){
+      gl.bindTexture(gl.TEXTURE_2D, this.curve);
+      for(const p of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, p, gl.NEAREST);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.R32F, curve ? CURVE_N : 1, 1, 0, gl.RED, gl.FLOAT, curve || new Float32Array(1));
+      this.curveKey = key;
+    }
+    return this.curve;
+  }
   invalidate(){ this.mapsKey = null; }
   dispose(){
     const gl = this.gl;
     for(const t of Object.values(this.tex)) gl.deleteTexture(t.t);
+    if(this.curve) gl.deleteTexture(this.curve);
     gl.deleteFramebuffer(this.fb); this.tex = {};
   }
 }

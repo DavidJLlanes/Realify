@@ -477,8 +477,10 @@ Revelador RAW local basado en LibRaw (WebAssembly). Trabaja en RGB lineal de
 16 bits con vista previa por GPU. Exposición, contraste, altas luces, sombras,
 blancos, negros, temperatura, tinte, balance automático, vibrance, saturación,
 enfoque, textura, claridad, reducción de ruido de luminosidad y de color, y
-corrección de aberración cromática. También se puede usar sobre cualquier capa
-raster. El interruptor **Premium** (corona) cambia a un motor de alta calidad
+corrección de aberración cromática. En un RAW, además: balance en kelvin, perfil de tono
+deducido del JPEG de la cámara y detalle de partida según el ISO. Importa ajustes de
+Lightroom y Camera Raw (.xmp), con curvas, mezclador de color, blanco y negro y gradación.
+También se puede usar sobre cualquier capa raster. El interruptor **Premium** (corona) cambia a un motor de alta calidad
 —Rec.2020, demosaico DHT, luz lineal en coma flotante, filtros guiados sin halos,
 curva fílmica, color en OKLab, TIFF de 16 bits— con la misma matemática en GPU
 (vista previa) y CPU (resultado). Detalles en [`plugins/raw/README.md`](.././plugins/raw/README.md).

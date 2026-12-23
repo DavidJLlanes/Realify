@@ -138,7 +138,7 @@ async function renderRaw(file, settings, fit, premium = false){
       const { width, height } = src;
       // El worker se queda con la fuente: si el revelado ya es Premium,
       // los datos lineales para el HDR salen de la misma decodificación.
-      const meta = { gain: src.gain, base: src.base };
+      const meta = { gain: src.gain, base: src.base, camera: src.camera };
       await w.setSource(src, { transfer: true });
       const [ow, oh] = fit(width, height);
       canvas = settings?.premium ? await w.renderPremium(settings, width, height, () => {}, ow, oh)
@@ -160,9 +160,9 @@ async function renderRaw(file, settings, fit, premium = false){
    ×16 384, y el nivel de recorte del sensor en esas unidades por canal
    (para no fusionar luces quemadas). Siempre con el motor Premium. */
 async function linearFromWorker(w, settings, width, height, ow, oh, meta){
-  const [{ premiumParams }, { wbGains }] = await Promise.all([import("../../plugins/raw/premium/core.js"), import("../../plugins/raw/tone.js")]);
+  const [{ premiumParams }, { wbGains }] = await Promise.all([import("../../plugins/raw/premium/params.js"), import("../../plugins/raw/tone.js")]);
   const lin = await w.renderLinear(settings, width, height, () => {}, ow, oh);
-  const P = premiumParams(settings, wbGains(settings));
+  const P = premiumParams(settings, wbGains(settings), meta);
   // El blanco del sensor queda en 1 × exposición base (el margen de
   // `gain` sólo compensa el paso de menos del motor, no añade techo).
   const clip = P.wb.map(v => v * P.exposure * (meta.base || 1));
@@ -175,7 +175,7 @@ async function linearOf(file, settings, fit){
   dec.source = null; dec.dispose();
   const w = new RenderWorker();
   try{
-    const meta = { gain: src.gain, base: src.base }, { width, height } = src;
+    const meta = { gain: src.gain, base: src.base, camera: src.camera }, { width, height } = src;
     await w.setSource(src, { transfer: true });
     const [ow, oh] = fit(width, height);
     return await linearFromWorker(w, s, width, height, ow, oh, meta);

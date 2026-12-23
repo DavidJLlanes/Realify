@@ -1,5 +1,6 @@
 import { RawDecoder } from "./decoder.js";
-import { isRawFile } from "../../js/io/raw-formats.js";
+import { isRawFile, takeSidecar } from "../../js/io/raw-formats.js";
+import { detailForIso } from "./profile.js";
 import { defaults, normalize } from "./state.js";
 import { openDeveloper } from "./ui.js";
 import { dialog } from "../../js/ui/kit/dialog.js";
@@ -25,7 +26,8 @@ export async function openRawFile(file) {
   let decoder;
   // El interruptor Premium se recuerda: si estaba activado, el primer
   // revelado ya sale del motor Premium (Rec.2020, DHT, margen de luces).
-  const initial={...defaults(),premium:choice==='raw'&&premiumPref.get('raw')};
+  const initial={...defaults(),profile:'camera',premium:choice==='raw'&&premiumPref.get('raw')};
+  const sidecar=takeSidecar(file);
   try{
     decoder=await RawDecoder.open(file,initial,{thumbnailOnly:choice==='jpeg'});
     if(choice==="jpeg"){
@@ -34,6 +36,8 @@ export async function openRawFile(file) {
       const [tw,th,tl]=docSizeLimit(thumb.width,thumb.height);
       newDoc(tw,th,{image:thumb,adoptImage:!tl,name:file.name.replace(/\.[^.]+$/,""),source:{w:thumb.width,h:thumb.height,type:"image/jpeg",size:file.size,name:file.name,file,rawPreview:true}});clearHistory();clearSnapshots();emit("doc:change");toast("Previsualización JPEG abierta");return true;
     }
+    // Punto de partida: ruido y enfoque según el ISO de la toma (con un .xmp mandan los suyos)
+    Object.assign(initial,detailForIso(decoder.metadata?.iso_speed||decoder.metadata?.metadata_common?.real_ISO));
     /* Mismo tope de tamaño que cualquier otra imagen abierta (ver
        docSizeLimit): antes el RAW pasaba al editor a resolución completa
        —48-50 MP en los móviles actuales, diez veces más que cualquier
@@ -42,7 +46,7 @@ export async function openRawFile(file) {
        calidad (4096 px en móvil, 8192 px en escritorio). */
     let limited=false;
     const outputSize=(w,h)=>{const [ow,oh,l]=docSizeLimit(w,h,{highQuality:true});limited=l;return [ow,oh];};
-    openDeveloper({title:"Revelado RAW",source:decoder.source,metadata:decoder.metadata,initial,outputSize,fileName:file.name.replace(/\.[^.]+$/,""),onSettingChange:(settings,item)=>decoder.renderBase(settings),onClose:()=>decoder?.dispose(),onAccept:async(result,settings)=>{
+    openDeveloper({title:"Revelado RAW",source:decoder.source,metadata:decoder.metadata,initial,outputSize,sidecar,fileName:file.name.replace(/\.[^.]+$/,""),onSettingChange:(settings,item)=>decoder.renderBase(settings),onClose:()=>decoder?.dispose(),onAccept:async(result,settings)=>{
       const rawMetadata=decoder.metadata;
       /* Liberar el buffer lineal del decodificador antes de que el
          compositor móvil empiece a preparar el documento. En RAW de

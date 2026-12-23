@@ -76,6 +76,10 @@ Las fases 1 a 20 están hechas o evaluadas; lo que sigue son los restos de cada 
 - [x] Máscara por profundidad «viva»: se recalcula sola si cambia la foto de debajo (v250).
 
 **RAW (fase 4)**
+- [x] Negro, exposición, perfil de cámara, kelvin, detalle por ISO y .xmp de Lightroom. (2.6.0, 370)
+- [ ] Afinar con RAW del titular y, si puede exportarlos, los JPEG de Lightroom con su .xmp: los factores de fuerza de los mandos son estimados.
+- [ ] .xmp: recorte y giro, y máscaras sencillas (degradados), que hoy sólo se avisan.
+- [ ] El revelador no tiene botón «Cancelar» en el móvil (sólo «Abrir en Realify»): decidir dónde va.
 - [x] Revelado RAW sin Premium en Display P3 (v250; aproximado, sin 16 bits).
 
 **Fotos, apilado y lente (fases 7, 8 y 9)**

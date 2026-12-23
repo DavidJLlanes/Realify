@@ -11,6 +11,8 @@ import { Y2020, MID, R_COARSE, R_CHROMA, EPS_COARSE, EPS_HAZE, R_FINE, HALO,
          SRGB_TO_2020, REC2020_TO_SRGB, OK_M1_2020, OK_M2, OK_M2_INV, OK_M1_INV_SRGB,
          decodeLut16, srgbDecode, mapSize, SHOULDER } from "./core.js";
 import { ditherAt } from "../../../js/core/util/math.js";
+import { sceneCurveAt } from "../profile.js";
+import { applyLook } from "../look.js";
 
 const RY = Y2020[0], GY = Y2020[1], BY = Y2020[2];
 const smooth = (a, b, x) => { const t = x <= a ? 0 : x >= b ? 1 : (x - a) / (b - a); return t * t * (3 - 2 * t); };
@@ -45,7 +47,7 @@ export const grainAt = (x, y) => {
 export function sourceReader(src){
   const W = src.width, ch = src.raster16 ? 3 : src.raster ? 4 : (src.channels || 3), data = src.data;
   const toWide = !src.raster && src.space === "rec2020" ? null : SRGB_TO_2020;
-  const gain = (src.gain || 1) * (src.base || 1);
+  const gain = (src.gain || 1) * (src.base || 1) * (src.hl || 1);
   let dec;
   if(src.raster16){ const lut = srgb16(); dec = i => lut[data[i]]; }
   else if(src.raster) dec = i => SRGB8[data[i]];
@@ -134,13 +136,13 @@ function guided2(xy, w, h, r, epsX, epsY){
 export function computeMaps(src, P){
   const W = src.width, H = src.height, [mw, mh] = mapSize(W, H), read = sourceReader(src);
   const acc = new Float64Array(mw * mh * 4), row = new Float32Array(W * 3);
-  const jx = new Int32Array(W); for(let x = 0; x < W; x++) jx[x] = Math.min(mw - 1, Math.floor((x + 0.5) * mw / W));
+  const jx = new Int32Array(W), M = P.wbm; for(let x = 0; x < W; x++) jx[x] = Math.min(mw - 1, Math.floor((x + 0.5) * mw / W));
   for(let y = 0; y < H; y++){
     read(y, y + 1, row);
     const j = Math.min(mh - 1, Math.floor((y + 0.5) * mh / H)) * mw;
     for(let x = 0; x < W; x++){
-      const lg = lensGain(P, x, y, W, H), k = (j + jx[x]) * 4;
-      acc[k] += row[x*3] * P.wb[0] * lg; acc[k+1] += row[x*3+1] * P.wb[1] * lg; acc[k+2] += row[x*3+2] * P.wb[2] * lg; acc[k+3]++;
+      const lg = lensGain(P, x, y, W, H), k = (j + jx[x]) * 4, r = row[x*3], g = row[x*3+1], b = row[x*3+2];
+      acc[k] += Math.max(0, M[0][0] * r + M[0][1] * g + M[0][2] * b) * lg; acc[k+1] += Math.max(0, M[1][0] * r + M[1][1] * g + M[1][2] * b) * lg; acc[k+2] += Math.max(0, M[2][0] * r + M[2][1] * g + M[2][2] * b) * lg; acc[k+3]++;
     }
   }
   return mapsFromMeans(acc, mw, mh, P);
@@ -229,7 +231,7 @@ export function renderRows(src, P, maps, y0, y1, sceneOnly = false){
     }
   }
   // Balance, viñeteado de lente y log2 Y
-  const half = Math.max(W, H) / 2, wr = P.wb[0], wg = P.wb[1], wb = P.wb[2];
+  const half = Math.max(W, H) / 2, [[m00, m01, m02], [m10, m11, m12], [m20, m21, m22]] = P.wbm;
   const L0 = new Float32Array(n);
   const colE = new Float32Array(W); for(let x = 0; x < W; x++){ const d = (x + 0.5 - W / 2) / half; colE[x] = d * d; }
   for(let y = a0; y < a1; y++){
@@ -238,7 +240,8 @@ export function renderRows(src, P, maps, y0, y1, sceneOnly = false){
       const i = (y - a0) * W + x;
       let lg = 1;
       if(P.lensVignette){ const e = Math.min(1, colE[x] + ey); lg = Math.exp(P.lensVignette * e * e * 0.8 * Math.LN2); }
-      const r = rgb0[i*3] *= wr * lg, g = rgb0[i*3+1] *= wg * lg, b = rgb0[i*3+2] *= wb * lg;
+      const ro = rgb0[i*3] * lg, go = rgb0[i*3+1] * lg, bo = rgb0[i*3+2] * lg;
+      const r = rgb0[i*3] = Math.max(0, m00 * ro + m01 * go + m02 * bo), g = rgb0[i*3+1] = Math.max(0, m10 * ro + m11 * go + m12 * bo), b = rgb0[i*3+2] = Math.max(0, m20 * ro + m21 * go + m22 * bo);
       L0[i] = Math.log2(Math.max(RY * r + GY * g + BY * b, 1e-6));
     }
   }
@@ -264,7 +267,8 @@ export function renderRows(src, P, maps, y0, y1, sceneOnly = false){
   const out = new Float32Array((y1 - y0) * W * 3);
   const E = Math.log2(P.exposure), c = P.contrast, LN2 = Math.LN2, WS = P.white;
   const cosH = Math.cos(P.hue), sinH = Math.sin(P.hue);
-  const T = P.out.T, M1i = P.out.M1i;
+  const T = P.out.T, M1i = P.out.M1i, curve = P.curve, look = P.look, lk = [0, 0, 0];
+  if(look) encTable();
   for(let y = y0; y < y1; y++){
     const v = Math.max(0, Math.min(mh - 1, (y + 0.5) * mh / H - 0.5)), ry0 = Math.floor(v), ry1 = Math.min(mh - 1, ry0 + 1), ty = v - ry0;
     const dy = (y + 0.5 - H / 2) / half, ey = dy * dy;
@@ -316,7 +320,7 @@ export function renderRows(src, P, maps, y0, y1, sceneOnly = false){
       const Ys = RY * r + GY * g + BY * b;
       if(Ys > 0){
         // Blancos desplazan sólo el hombro: L = softclip(lin − w) + w
-        const lin = MID + c * Math.log2(Ys / 0.18) - WS, z = -SHOULDER * lin;
+        const lin = MID + c * (curve ? sceneCurveAt(curve, Math.log2(Ys)) - MID : Math.log2(Ys / 0.18)) - WS, z = -SHOULDER * lin;
         let yd = Math.min(1, Math.exp(((z > 30 ? lin : -Math.log1p(Math.exp(z)) / SHOULDER) + WS) * LN2));
         if(P.blacks){ const q = 1 - Math.min(1, yd), q2 = q * q; yd = Math.max(0, yd + P.blacks * q2 * q2 * q2); }
         const q = yd / Ys; r *= q; g *= q; b *= q;
@@ -333,6 +337,8 @@ export function renderRows(src, P, maps, y0, y1, sceneOnly = false){
         }
         gamutMapLab(_lab[0], A, Bb, M1i); sr = _rgb[0]; sg = _rgb[1]; sb = _rgb[2];
       }
+      // aspecto importado (look.js): curvas, mezclador, gradación
+      if(look){ applyLook(look, encode(sr), encode(sg), encode(sb), lk); sr = srgbDecode(lk[0]); sg = srgbDecode(lk[1]); sb = srgbDecode(lk[2]); }
       // 8. viñeteado creativo
       if(P.vignette){ const e = Math.min(1, colE[x] + ey), vg = Math.exp(-P.vignette * e * e * 0.8 * LN2); sr *= vg; sg *= vg; sb *= vg; }
       out[o] = sr; out[o+1] = sg; out[o+2] = sb;

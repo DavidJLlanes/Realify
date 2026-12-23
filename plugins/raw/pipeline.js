@@ -1,5 +1,8 @@
 import { buildToneLUT, toneGain, wbGains, toLinear } from './tone.js';
-import { isLinearSource, linearReader, toOutputMatrix } from './source.js';
+import { isLinearSource, linearReader, toOutputMatrix, headOf } from './source.js';
+import { wbMatrix, wbCombined } from './camera.js';
+import { profileOf } from './profile.js';
+import { lookTable, applyLook } from './look.js';
 import { outSpaceOf } from './premium/core.js';
 import { normalize } from './state.js';
 import { renderPremiumCanvas } from './premium/render.js';
@@ -59,7 +62,8 @@ export function renderPhoto(source, settings, { preview = false, region = null }
   if(!linear)ctx.drawImage(source,0,0);
   const image=linear?ctx.createImageData(w,h):ctx.getImageData(0,0,w,h),data=image.data;
   const input=linear?source.data:new Uint8ClampedArray(data),channels=linear?source.channels:4,scale=source.scale||65535;
-  const lut=buildToneLUT(settings),gains=wbGains(settings),sat=1+settings.saturation/100,vibrance=settings.vibrance/100;
+  const head=linear?headOf(source):1,profile=linear?profileOf(settings,source):null,lut=buildToneLUT(settings,head,profile),look=lookTable(settings),lk=[0,0,0];
+  const wbm=wbCombined(wbGains(settings),linear?wbMatrix(settings,source.camera,'srgb'):null),sat=(1+settings.saturation/100)*(profile?.sat||1),vibrance=settings.vibrance/100;
   const angle=settings.hue*Math.PI/180,cos=Math.cos(angle),sin=Math.sin(angle),max=Math.max(sw,sh),ca=settings.ca*.000015;
   // Luz lineal real: los datos de LibRaw llevan la curva BT.709 (ver source.js › linearReader)
   const read=linear?linearReader(source):null;
@@ -81,8 +85,8 @@ export function renderPhoto(source, settings, { preview = false, region = null }
     if(conv){const v=raw3(gx,gy);r=Math.max(0,conv[0][0]*v[0]+conv[0][1]*v[1]+conv[0][2]*v[2]);g=Math.max(0,conv[1][0]*v[0]+conv[1][1]*v[1]+conv[1][2]*v[2]);b=Math.max(0,conv[2][0]*v[0]+conv[2][1]*v[1]+conv[2][2]*v[2]);}
     else{r=component(gx,gy,0);g=component(gx,gy,1);b=component(gx,gy,2);}
     if(ca){r=sample(gx+(gx+.5-sw/2)*ca,gy+(gy+.5-sh/2)*ca,0);b=sample(gx-(gx+.5-sw/2)*ca,gy-(gy+.5-sh/2)*ca,2);}
-    r*=gains[0];g*=gains[1];b*=gains[2];
-    const lum=.2126*r+.7152*g+.0722*b,gain=toneGain(lum,lut);
+    {const r0=r,g0=g,b0=b;r=Math.max(0,wbm[0][0]*r0+wbm[0][1]*g0+wbm[0][2]*b0);g=Math.max(0,wbm[1][0]*r0+wbm[1][1]*g0+wbm[1][2]*b0);b=Math.max(0,wbm[2][0]*r0+wbm[2][1]*g0+wbm[2][2]*b0);}
+    const lum=.2126*r+.7152*g+.0722*b,gain=toneGain(lum,lut,head);
     r*=gain;g*=gain;b*=gain;
     const l=Math.max(0,Math.min(1,.2126*r+.7152*g+.0722*b));
     const chroma=(Math.max(r,g,b)-Math.min(r,g,b))/Math.max(Math.max(r,g,b),1e-6);
@@ -93,6 +97,7 @@ export function renderPhoto(source, settings, { preview = false, region = null }
     const hi=Math.max(r,g,b)-l,lo=Math.min(r,g,b)-l;
     const gamut=Math.min(1,hi>0?(1-l)/hi:1,lo<0?-l/lo:1);
     r=l+(r-l)*gamut;g=l+(g-l)*gamut;b=l+(b-l)*gamut;
+    if(look){applyLook(look,linearToSrgb(Math.max(0,r))/255,linearToSrgb(Math.max(0,g))/255,linearToSrgb(Math.max(0,b))/255,lk);r=toLinear(lk[0]);g=toLinear(lk[1]);b=toLinear(lk[2]);}
     const dx=(gx-sw/2)/(max/2), dy=(gy-sh/2)/(max/2), edge=Math.min(1, dx*dx+dy*dy);
     const vig=2**(-(settings.vignette-settings.lensVignette)/100*Math.pow(edge,1.3)*2.8);   // paso a paso (EV) en la esquina: −100 = 2,8 EV; igual que el sombreador de gpu-preview.js
     const n=grainAt(gx,gy)*settings.grain/100*.035*(1-l*l)*255;

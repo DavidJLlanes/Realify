@@ -32,6 +32,14 @@ export const especialesTopic = { id:"especiales", title:"Filtros especiales",
           la dominante es muy fuerte, cambia además al preajuste de balance más cercano
           (Tungsteno, Sombra…). En la Fusión HDR está en Color › «Cuentagotas de balance de
           blancos».</li>
+        <li id="sp-rawperfil"><b>Perfil y temperatura (revelador RAW).</b> El RAW se abre con el aspecto del JPEG de tu cámara
+          (<b>Perfil › Perfil de tono › Como la cámara</b>); «Estándar» usa una curva genérica y «Neutro», ninguna. La temperatura va en
+          kelvin y los preajustes ponen la luz de cada caso; doble clic en Temperatura vuelve a la de la toma. El ruido y el enfoque
+          empiezan según el ISO. Los mandos técnicos del motor están al final, en <b>Avanzado</b>.</li>
+        <li id="sp-xmp"><b>Ajustes de Lightroom (.xmp).</b> En <b>Perfil › Importar .xmp…</b> eliges el .xmp de la foto o un preajuste, o abres
+          a la vez el RAW y su .xmp. Pasan la luz, el color, el detalle, las curvas, el mezclador, el blanco y negro y la gradación, de forma
+          aproximada: no es el motor de Adobe. No pasan las máscaras, el recorte ni los perfiles creativos, y un aviso dice qué ha
+          quedado fuera. También vale un DNG o JPEG que lleve los ajustes dentro.</li>
         <li id="sp-premium"><b>Revelado Premium (👑).</b> En el revelador RAW (y en el Revelado
           fotográfico), el interruptor con la <b>corona</b> de la barra superior cambia al motor de
           alta calidad con los mismos mandos: en un RAW vuelve a revelar en <b>Rec.2020</b> (los

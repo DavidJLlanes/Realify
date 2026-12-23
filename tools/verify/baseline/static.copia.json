@@ -4609,7 +4609,9 @@
   ],
   "js/io/raw-formats.js": [
    "RAW_EXTENSIONS",
-   "isRawFile"
+   "isRawFile",
+   "keepSidecars",
+   "takeSidecar"
   ],
   "js/lens/exifread.js": [
    "readLensExif"
@@ -5308,7 +5310,8 @@
    "isRawFile"
   ],
   "plugins/raw/gpu-preview.js": [
-   "GPUPreview"
+   "GPUPreview",
+   "LOOK_GLSL"
   ],
   "plugins/raw/index.js": [
    "isRawFile",
@@ -5357,7 +5360,6 @@
    "mul3",
    "outSpaceOf",
    "premiumEngine",
-   "premiumParams",
    "srgbDecode",
    "srgbEncode"
   ],
@@ -5396,6 +5398,7 @@
    "RenderWorker"
   ],
   "plugins/raw/source.js": [
+   "headOf",
    "isLinearSource",
    "linearReader",
    "linearSource",
@@ -5861,6 +5864,43 @@
    "leerAutoLut",
    "lutAuto",
    "pesosAuto"
+  ],
+  "plugins/raw/camera.js": [
+   "KELVIN_MIN",
+   "LIGHTS",
+   "asShot",
+   "cameraOf",
+   "kelvinOf",
+   "neutralToKelvin",
+   "wbCombined",
+   "wbMatrix",
+   "xyzOf"
+  ],
+  "plugins/raw/look.js": [
+   "LOOK_N",
+   "applyLook",
+   "lookActive",
+   "lookKey",
+   "lookTable"
+  ],
+  "plugins/raw/premium/params.js": [
+   "premiumParams"
+  ],
+  "plugins/raw/profile.js": [
+   "CURVE_N",
+   "LO",
+   "curveAt",
+   "detailForIso",
+   "displayLight",
+   "matchCamera",
+   "profileOf",
+   "sceneCurve",
+   "sceneCurveAt"
+  ],
+  "plugins/raw/xmp.js": [
+   "parseXmp",
+   "readXmp",
+   "toSettings"
   ]
  },
  "dirEdges": {

@@ -1,13 +1,14 @@
 import { GROUPS as TODOS_LOS_GRUPOS, CONTROLS, control, controlsFor as allControlsFor, normalize, valueText } from "./state.js";
 import { p3Supported } from "../../js/core/colorspace.js";
 // «Espacio de color» (sólo Premium, sólo al revelar un RAW) sólo se ofrece si el navegador trabaja con lienzos Display P3
-let offerSpace = false;
-const controlsFor = group => allControlsFor(group).filter(item => item.key !== "space" || offerSpace);
+let offerSpace = false, offer = { raw: false, look: false };
+const controlsFor = group => allControlsFor(group).filter(item => (item.key !== "space" || offerSpace) && (!item.only || (item.only === "photo" ? !offer.raw : offer[item.only])));
 import { Preview } from "./preview.js";
 import { RenderWorker } from "./render-client.js";
 import { toast } from "../../js/core/toast.js";
 import { autoWhiteBalance, wbPickNeutral, toLinear } from './tone.js';
 import { isLinearSource, linearReader } from './source.js';
+import { LIGHTS, asShot, neutralToKelvin } from './camera.js';
 import { PIPETTE_SVG } from '../../js/ui/kit/wbpick.js';
 import { SRGB_TO_2020, outSpaceOf } from './premium/core.js';
 import { premiumSwitch, premiumPref, dockPremium } from "../../js/ui/kit/premium.js";
@@ -22,19 +23,27 @@ const canvasCopy = source => {
 const metaLine = metadata => {
   const cam=[metadata?.camera_make||metadata?.make,metadata?.camera_model||metadata?.model].filter(Boolean).join(" ");
   const make=cam || "RAW";
-  const l=metadata?.lens, lens=typeof l==="string"?l:(l?.Lens||l?.LensModel||l?.lens||"");
+  const l=metadata?.lens, lens=typeof l==="string"?l:(l?.Lens||l?.LensModel||l?.makernotes?.Lens||l?.lens||"");
   // (los datos de objetivo de LibRaw son un objeto; antes salía «[object Object]»)
   const iso=metadata?.iso_speed || metadata?.iso || metadata?.common?.real_ISO;
   return [make,lens,iso ? `ISO ${Math.round(iso)}` : ""].filter(Boolean).join(" · ");
 };
 
-export function openDeveloper({ title="Revelado fotográfico", source, metadata=null, initial=null, onAccept, onClose=null, onSettingChange=null, outputSize=null, acceptLabel="Abrir en Realify", fileName="revelado", hiSrc=null }) {
+export function openDeveloper({ title="Revelado fotográfico", source, metadata=null, initial=null, onAccept, onClose=null, onSettingChange=null, outputSize=null, acceptLabel="Abrir en Realify", fileName="revelado", hiSrc=null, sidecar=null }) {
   // «Motor RAW» (LibRaw) sólo existe al revelar un archivo RAW: sobre una foto ya revelada no hay nada que decodificar de nuevo.
   const GROUPS = onSettingChange ? TODOS_LOS_GRUPOS : TODOS_LOS_GRUPOS.filter(([key]) => key !== "motor");
   offerSpace = p3Supported() && isLinearSource(source);
+  // RAW con datos de color de la cámara: balance en kelvin y perfil de tono (camera.js, profile.js)
+  const camera=isLinearSource(source)?source.camera||null:null, shot=camera?asShot(camera):null;
   const state=normalize(initial), initialState=structuredClone(state), history=[], future=[];
   let workingSource=source, engineTimer=0, engineVersion=0, engineBusy=false, enginePending=null;
   state.autoWb=autoWhiteBalance(source);
+  offer={raw:!!camera,look:!!state.look};
+  if(shot&&state.wbRaw==='camera'){state.kelvin=shot.kelvin;state.kelvinTint=shot.tint;}
+  // Automático: el gris medio de la foto, expresado en kelvin
+  const autoShot=camera?neutralToKelvin(state.autoWb.map(v=>1/v),camera,source.space==='rec2020'?'rec2020':'srgb'):null;
+  const presetWb=key=>{const v=key==='camera'?[shot.kelvin,shot.tint]:key==='auto'?[autoShot.kelvin,autoShot.tint]:LIGHTS[key];if(v){state.kelvin=v[0];state.kelvinTint=v[1];}};
+  if(camera&&state.wbRaw!=='camera'&&state.wbRaw!=='custom')presetWb(state.wbRaw);
   let activeGroup="luz", activeKey="exposure", showingOriginal=false, zoom=1, previewZoom=1, closed=false, accepting=false, histogramTimer=0, finalWorker=null;
   const root=document.createElement("section"); root.id="rawDeveloper"; root.className="raw-developer";
   root.innerHTML=`
@@ -115,30 +124,37 @@ export function openDeveloper({ title="Revelado fotográfico", source, metadata=
     if(accepting||closed)return;
     const next=item.type==='choice'?value:Math.max(item.min,Math.min(item.max,+Number(value).toFixed(6)));
     if(state[item.key]===next)return;
-    if(track)remember();state[item.key]=next;sync(false);schedule();
+    if(track)remember();state[item.key]=next;
+    if(item.key==='wbRaw')presetWb(next);
+    else if(item.key==='kelvin'||item.key==='kelvinTint')state.wbRaw=state.kelvin===shot?.kelvin&&state.kelvinTint===shot?.tint?'camera':'custom';
+    sync(false);schedule();
   };
+  // Valor al que vuelve un mando con doble clic: cero, salvo el balance en kelvin, que vuelve al de la toma
+  const homeOf=item=>item.key==='kelvin'?shot?.kelvin??5500:item.key==='kelvinTint'?shot?.tint??0:0;
   const groupButtons=()=>{ groups.innerHTML=GROUPS.map(([key,label])=>`<button type="button" class="${key===activeGroup?"on":""}" data-group="${key}">${label}</button>`).join(""); groups.querySelectorAll("button").forEach(button=>button.addEventListener("click",()=>{activeGroup=button.dataset.group; activeKey=controlsFor(activeGroup)[0].key; sync();})); };
   const field=(item,mobile=false)=>{
+    if(item.type==="action") return `<div class="raw-field raw-action"><span>${mobile?"":item.label}</span><button type="button" data-key="${item.key}">${item.button}</button></div>`;
     if(item.type==="choice") return `<label class="raw-field raw-choice"><span>${mobile?"":item.label}</span><select data-key="${item.key}">${item.options.map(([v,label])=>`<option value="${v}"${state[item.key]===v?" selected":""}>${label}</option>`).join("")}</select></label>`;
     if(item.type==="toggle") return `<label class="raw-field raw-toggle"><span>${item.label}<b>${valueText(item,state[item.key])}</b></span><input aria-label="${item.label}" data-key="${item.key}" type="checkbox"${state[item.key]?" checked":""}></label>`;
     if(item.type==="text") return `<label class="raw-field raw-text"><span>${item.label}<b>${valueText(item,state[item.key])}</b></span><input aria-label="${item.label}" data-key="${item.key}" type="text" value="${String(state[item.key]||"").replace(/&/g,"&amp;").replace(/"/g,"&quot;")}" placeholder="Opcional"></label>`;
-    return `<div class="raw-field" role="group" aria-label="${item.label}"><span>${mobile?"":item.label}<b>${valueText(item,state[item.key])}</b></span><div class="raw-slider-row"><button type="button" class="raw-step" data-step="-1" aria-label="Disminuir ${item.label}" title="Disminuir ${item.label}">−</button><input aria-label="${item.label}" title="Doble clic o doble toque: restablecer a cero" data-key="${item.key}" type="range" min="${item.min}" max="${item.max}" step="${item.step||1}" value="${state[item.key]}"><button type="button" class="raw-step" data-step="1" aria-label="Aumentar ${item.label}" title="Aumentar ${item.label}">+</button></div></div>`;
+    return `<div class="raw-field" role="group" aria-label="${item.label}"><span>${mobile?"":item.label}<b>${valueText(item,state[item.key])}</b></span><div class="raw-slider-row"><button type="button" class="raw-step" data-step="-1" aria-label="Disminuir ${item.label}" title="Disminuir ${item.label}">−</button><input aria-label="${item.label}" title="Doble clic o doble toque: restablecer" data-key="${item.key}" type="range" min="${item.min}" max="${item.max}" step="${item.step||1}" value="${state[item.key]}"><button type="button" class="raw-step" data-step="1" aria-label="Aumentar ${item.label}" title="Aumentar ${item.label}">+</button></div></div>`;
   };
   const wireFields=host=>host.querySelectorAll('[data-key]').forEach(input=>{
     const item=control(input.dataset.key);
+    if(item.type==='action'){input.addEventListener('click',pickXmp);return;}
     if(item.type==='choice'){input.addEventListener('change',()=>{setValue(item,input.value,{track:true});engineChange(structuredClone(state),item);});return;}
     if(item.type==='toggle'){input.addEventListener('change',()=>{remember();state[item.key]=input.checked;sync(false);schedule();engineChange(structuredClone(state),item);});return;}
     if(item.type==='text'){input.addEventListener('change',()=>{remember();state[item.key]=input.value.trim();sync(false);schedule();engineChange(structuredClone(state),item);});return;}
     let started=false,tap=null,down=null,suppressTap=false;
-    const reset=()=>{setValue(item,0,{track:true});started=false;};
+    const home=homeOf(item),reset=()=>{setValue(item,home,{track:true});started=false;};
     input.addEventListener('input',()=>{
       if(accepting||closed)return;
-      if(suppressTap){input.value='0';reset();return;}
+      if(suppressTap){input.value=String(home);reset();return;}
       if(!started&&+input.value!==state[item.key]){remember();started=true;}
       setValue(item,input.value);
       engineChange(structuredClone(state),item);
     });
-    input.addEventListener('change',()=>{if(suppressTap){input.value='0';reset();return;}setValue(item,input.value,{track:!started});started=false;engineChange(structuredClone(state),item);});
+    input.addEventListener('change',()=>{if(suppressTap){input.value=String(home);reset();return;}setValue(item,input.value,{track:!started});started=false;engineChange(structuredClone(state),item);});
     input.addEventListener('dblclick',event=>{event.preventDefault();reset();});
     input.addEventListener('pointerdown',event=>{
       started=false;
@@ -154,7 +170,7 @@ export function openDeveloper({ title="Revelado fotográfico", source, metadata=
         else tap=null;
       }
       down=null;started=false;
-      if(suppressTap){input.value='0';reset();}
+      if(suppressTap){input.value=String(home);reset();}
     });
     input.addEventListener('pointercancel',()=>{tap=null;down=null;started=false;});
     input.addEventListener('keydown',event=>{suppressTap=false;if(event.key==='Backspace'||event.key==='Delete'){event.preventDefault();reset();}});
@@ -167,12 +183,35 @@ export function openDeveloper({ title="Revelado fotográfico", source, metadata=
     root.querySelectorAll('.raw-field select').forEach(input=>input.value=state[input.dataset.key]);
     root.querySelectorAll(".raw-field b").forEach(value=>{const item=control(value.closest(".raw-field")?.querySelector("[data-key]")?.dataset.key); if(item)value.textContent=valueText(item,state[item.key]);});
   };
+  /* ── Ajustes de Lightroom (.xmp): xmp.js los traduce y aquí se aplican como un solo paso de deshacer ── */
+  const applyXmp=async file=>{
+    try{
+      const X=await import('./xmp.js'),{patch,applied,skipped}=X.toSettings(X.parseXmp(await X.readXmp(file)),{raw:!!camera});
+      if(closed||accepting)return;
+      if(!applied.length&&!Object.keys(patch).length){toast('Ese .xmp no trae ajustes que se puedan trasladar'+(skipped.length?` (${skipped.join(', ')})`:''),'err');return;}
+      remember();
+      const before=structuredClone(state);
+      Object.assign(state,normalize({...state,...patch}));
+      if(camera&&patch.wbRaw&&patch.wbRaw!=='custom')presetWb(patch.wbRaw);
+      offer.look=!!state.look;sync();schedule();
+      if(before.lensProfile!==state.lensProfile)engineChange(structuredClone(state),{engine:true,key:'lensProfile'});
+      toast(`Ajustes de Lightroom aplicados (aproximados): ${applied.length}.${skipped.length?` No se trasladan: ${skipped.join(', ')}.`:''}`,'ok');
+    }catch(error){if(!closed)toast(error?.message||'No se pudo leer el .xmp','err');}
+  };
+  // Sin filtro de tipos: iOS deja en gris los .xmp si se pide esa extensión
+  const pickXmp=()=>{
+    if(accepting||closed)return;
+    const input=document.createElement('input');input.type='file';input.className='raw-xmp-input';input.hidden=true;root.appendChild(input);
+    input.addEventListener('change',()=>{const file=input.files[0];input.remove();if(file)applyXmp(file);});
+    input.addEventListener('cancel',()=>input.remove());
+    input.click();
+  };
   mobileGroup.addEventListener("change",()=>{activeGroup=mobileGroup.value;activeKey=controlsFor(activeGroup)[0].key;sync();});
   mobileControl.addEventListener("change",()=>{activeKey=mobileControl.value;mobileOptions();});
   root.querySelector(".raw-cancel").addEventListener("click",()=>close());
-  const afterHistory=wasPremium=>{premiumUI();if(wasPremium!==state.premium){premiumPref.set('raw',state.premium);engineChange(structuredClone(state),{engine:true,key:'premium'});}};
-  root.querySelector("[data-action=undo]").addEventListener("click",()=>{const previous=history.pop();if(!previous)return;const was=state.premium;future.push(structuredClone(state));Object.assign(state,previous);sync();schedule();afterHistory(was);});
-  root.querySelector("[data-action=redo]").addEventListener("click",()=>{const next=future.pop();if(!next)return;const was=state.premium;history.push(structuredClone(state));Object.assign(state,next);sync();schedule();afterHistory(was);});
+  const afterHistory=wasPremium=>{offer.look=!!state.look;premiumUI();if(wasPremium!==state.premium){premiumPref.set('raw',state.premium);engineChange(structuredClone(state),{engine:true,key:'premium'});}};
+  root.querySelector("[data-action=undo]").addEventListener("click",()=>{const previous=history.pop();if(!previous)return;const was=state.premium;future.push(structuredClone(state));Object.assign(state,previous);offer.look=!!state.look;sync();schedule();afterHistory(was);});
+  root.querySelector("[data-action=redo]").addEventListener("click",()=>{const next=future.pop();if(!next)return;const was=state.premium;history.push(structuredClone(state));Object.assign(state,next);offer.look=!!state.look;sync();schedule();afterHistory(was);});
   tiffButton.addEventListener("click",async()=>{
     if(accepting||closed||!workingSource?.linear)return;
     accepting=true;const label=tiffButton.textContent;tiffButton.disabled=true;
@@ -293,6 +332,15 @@ export function openDeveloper({ title="Revelado fotográfico", source, metadata=
     if(!s){toast("Toca dentro de la foto");return;}
     const lum=.2126*s.rgb[0]+.7152*s.rgb[1]+.0722*s.rgb[2];
     if(lum<.004){toast("Ese punto es casi negro: elige una zona gris o blanca con algo de luz");return;}
+    if(camera){
+      // Balance en kelvin: la muestra está en el espacio del revelado (Rec.2020 en Premium, sRGB lineal en el de siempre)
+      const k=neutralToKelvin(s.rgb,camera,state.premium?'rec2020':'srgb');
+      remember();state.wbRaw='custom';state.kelvin=k.kelvin;state.kelvinTint=k.tint;activeGroup="perfil";activeKey="kelvin";
+      sync();schedule();setPicking(false);
+      if(k.limited)toast("Ese punto tiene un tono muy fuerte: la corrección se ha quedado en el límite");
+      else toast(`Balance ajustado: ${k.kelvin} K, matiz ${k.tint}`,"ok");
+      return;
+    }
     const r=wbPickNeutral(s.rgb,state),presetChanged=r.wb!==state.wb;
     remember();state.wb=r.wb;state.temperature=r.temperature;state.tint=r.tint;
     if(activeGroup!=="perfil"){activeGroup="perfil";activeKey="temperature";}
@@ -340,5 +388,6 @@ export function openDeveloper({ title="Revelado fotográfico", source, metadata=
   const onKey=event=>{if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==="z"){event.preventDefault();root.querySelector(event.shiftKey?"[data-action=redo]":"[data-action=undo]").click();}if(event.key==="Escape"){if(picking){setPicking(false);return;}close();}if(event.key==="0")root.querySelector(".raw-fit").click();};
   const close=()=>{if(closed)return;closed=true;clearTimeout(histogramTimer);clearTimeout(engineTimer);enginePending=null;workingSource=null;renderer.dispose();finalWorker?.dispose();document.removeEventListener("keydown",onKey,true);root.remove();onClose?.();};
   document.addEventListener("keydown",onKey,true); sync(); premiumUI(); schedule();
+  if(sidecar)applyXmp(sidecar);
   return { close, state, initialState };
 }

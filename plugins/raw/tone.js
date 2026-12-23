@@ -1,11 +1,12 @@
 import { linearReader } from './source.js';
+import { displayLight } from './profile.js';
 // Shared tonal model. GPU and export consume the same high precision gain LUT.
 // Contrast acts in perceptual lightness; zone controls smoothly change log odds.
 export const LUT_SIZE=4096;
 export const toLinear=x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4;
 export const toSrgb=x=>x<=.0031308?12.92*x:1.055*x**(1/2.4)-.055;
 export const smooth=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t);};
-export const toneKey=s=>[s.exposure,s.contrast,s.shadows,s.highlights,s.whites,s.blacks,s.dehaze].join(',');
+export const toneKey=(s,head=1,profile=null)=>[s.exposure,s.contrast,s.shadows,s.highlights,s.whites,s.blacks,s.dehaze,head,profile?profile.key+profile.curve[40]+profile.curve[110]:''].join(',');
 export function toneLightness(x,s){
   if(x<=0)return 0;
   const exposure=2**(s.exposure||0),linear=toLinear(x);
@@ -21,8 +22,18 @@ export function toneLightness(x,s){
     +(s.whites||0)*.012*smooth(.68,1,x)-(s.dehaze||0)*.0025;
   return 1/(1+Math.exp(-(odds+shift*Math.LN2)));
 }
-export function buildToneLUT(s){
+/* `head` y `profile` (sólo RAW): la tabla llega hasta la luz máxima de la fuente y parte de la curva del perfil (profile.js). La
+   exposición actúa sobre la escena, antes de la curva: bajarla recupera las altas luces reconstruidas. */
+export function buildToneLUT(s,head=1,profile=null){
   const lut=new Float32Array(LUT_SIZE);
+  if(head!==1||profile){
+    const e=2**(s.exposure||0),rest={...s,exposure:0};let prev=0;
+    for(let i=1;i<LUT_SIZE;i++){
+      const linear=(i/(LUT_SIZE-1))**2*head,output=Math.max(prev,toLinear(toneLightness(toSrgb(Math.min(.9995,displayLight(linear*e,profile))),rest)));
+      lut[i]=output/linear;prev=output;
+    }
+    lut[0]=lut[1];return lut;
+  }
   let previous=0;
   for(let i=1;i<LUT_SIZE;i++){
     const linear=(i/(LUT_SIZE-1))**2;
@@ -31,8 +42,8 @@ export function buildToneLUT(s){
   }
   lut[0]=lut[1];return lut;
 }
-export function toneGain(luminance,lut){
-  const index=Math.sqrt(Math.max(0,Math.min(1,luminance)))*(LUT_SIZE-1),lo=Math.floor(index),t=index-lo;
+export function toneGain(luminance,lut,head=1){
+  const index=Math.sqrt(Math.max(0,Math.min(1,luminance/head)))*(LUT_SIZE-1),lo=Math.floor(index),t=index-lo;
   return lut[lo]*(1-t)+lut[Math.min(lo+1,LUT_SIZE-1)]*t;
 }
 const WB_PRESETS={camera:[1,1,1],daylight:[1,1,1],cloudy:[1.08,1,.92],shade:[1.16,1,.84],tungsten:[.72,1,1.35],fluorescent:[.92,.92,1.18],flash:[1.04,1,.97]};

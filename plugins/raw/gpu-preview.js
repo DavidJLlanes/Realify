@@ -1,16 +1,31 @@
 import { buildToneLUT, toneKey, wbGains, LUT_SIZE } from './tone.js';
 import { normalize } from './state.js';
+import { wbMatrix, wbCombined } from './camera.js';
+import { profileOf } from './profile.js';
+import { headOf } from './source.js';
+import { lookTable, lookKey, LOOK_N } from './look.js';
+import { glMat3 } from './premium/core.js';
 // Two persistent GPU passes: tonal development, then spatial detail.
 // The original texture is uploaded only when the preview size changes.
+/** Aplica la tabla 3D del aspecto importado (look.js) a un color sRGB codificado. */
+export const LOOK_GLSL = `
+uniform highp sampler3D lookTex;
+uniform bool useLook;
+vec3 lookUp(vec3 c){
+ vec3 q=clamp(c,0.,1.)*${LOOK_N-1}.;ivec3 a=min(ivec3(q),ivec3(${LOOK_N-2}));vec3 t=q-vec3(a);
+#define LK(x,y,z) texelFetch(lookTex,a+ivec3(x,y,z),0).rgb
+ return mix(mix(mix(LK(0,0,0),LK(1,0,0),t.x),mix(LK(0,1,0),LK(1,1,0),t.x),t.y),mix(mix(LK(0,0,1),LK(1,0,1),t.x),mix(LK(0,1,1),LK(1,1,1),t.x),t.y),t.z);
+}`;
 const vertex = `#version 300 es
 in vec2 position;
 out vec2 uv;
 void main(){uv=position*.5+.5;gl_Position=vec4(position,0.,1.);}`;
 const tone = `#version 300 es
-precision highp float;
+precision highp float;${LOOK_GLSL}
 uniform sampler2D image;
 uniform sampler2D curve;
-uniform vec3 whiteBalance;
+uniform mat3 whiteBalance;
+uniform float head; // luz máxima de la fuente
 uniform vec4 color; // saturation, vibrance, hue, grain
 uniform vec2 optics; // vignette, lateral chromatic correction
 uniform bool linearSource;
@@ -31,9 +46,9 @@ void main(){
  vec4 pixel=texture(image,sampleUV);
  if(original){outputColor=vec4(linearSource?srgb(pixel.rgb):pixel.rgb,pixel.a);return;}
  if(optics.y!=0.){vec2 delta=(sampleUV-.5)*optics.y;pixel.r=sampleAt(sampleUV+delta).r;pixel.b=sampleAt(sampleUV-delta).b;}
- vec3 c=(linearSource?pixel.rgb:linearRGB(pixel.rgb))*whiteBalance;
+ vec3 c=max(whiteBalance*(linearSource?pixel.rgb:linearRGB(pixel.rgb)),vec3(0));
  float lum=dot(c,vec3(.2126,.7152,.0722));
- float index=sqrt(clamp(lum,0.,1.))*4095.;int lo=int(floor(index));float t=fract(index);
+ float index=sqrt(clamp(lum/head,0.,1.))*4095.;int lo=int(floor(index));float t=fract(index);
  float gain=mix(texelFetch(curve,ivec2(lo,0),0).r,texelFetch(curve,ivec2(min(lo+1,4095),0),0).r,t);
  c*=gain;
  float l=clamp(dot(c,vec3(.2126,.7152,.0722)),0.,1.);
@@ -42,6 +57,7 @@ void main(){
  if(color.z!=0.){float a=cos(color.z),q=sin(color.z),cb=(c.b-l)/1.8556,cr=(c.r-l)/1.5748;c.r=l+1.5748*(cr*a-cb*q);c.b=l+1.8556*(cr*q+cb*a);c.g=(l-.2126*c.r-.0722*c.b)/.7152;}
  hi=max(c.r,max(c.g,c.b))-l;float low=min(c.r,min(c.g,c.b))-l;
  float gamut=min(1.,min(hi>0.?(1.-l)/hi:1.,low<0.?-l/low:1.));c=l+(c-l)*gamut;
+ if(useLook)c=linearRGB(lookUp(srgb(c)));
  vec2 pos=vec2(floor(uv.x*size.x),size.y-1.-floor(uv.y*size.y));
  vec2 d=(pos-size*.5)/(max(size.x,size.y)*.5);
  float edge=min(1.,dot(d,d));c*=exp2(-optics.x*pow(edge,1.3)*2.8);
@@ -110,7 +126,7 @@ export class GPUPreview {
     const gl=this.gl,w=source.width,h=source.height;
     this.canvas.width=w;this.canvas.height=h;gl.viewport(0,0,w,h);
     gl.bindTexture(gl.TEXTURE_2D,this.input);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);
-    this.linearSource=!!source.linear;
+    this.linearSource=!!source.linear;this.camera=source.camera||null;this.head=this.linearSource?headOf(source):1;
     if(this.linearSource){
       gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);
       gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA32F,w,h,0,gl.RGBA,gl.FLOAT,source.data);
@@ -121,6 +137,19 @@ export class GPUPreview {
     if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw new Error("No se pudo crear la previsualización GPU");
     gl.bindFramebuffer(gl.FRAMEBUFFER,null);
   }
+  /* Textura 3D del aspecto importado; siempre hay una enlazada (1×1×1 si no se usa: WebGL lo exige). */
+  bindLook(uniforms,s,unit){
+    const gl=this.gl,key=lookKey(s);
+    if(!this.look){this.look=gl.createTexture();this.textures.push(this.look);this.lookKey=null;}
+    gl.activeTexture(gl.TEXTURE0+unit);gl.bindTexture(gl.TEXTURE_3D,this.look);
+    if(key!==this.lookKey){
+      const n=key?LOOK_N:1;
+      for(const p of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_3D,p,gl.NEAREST);
+      gl.texImage3D(gl.TEXTURE_3D,0,gl.RGBA32F,n,n,n,0,gl.RGBA,gl.FLOAT,key?lookTable(s):new Float32Array(4));
+      this.lookKey=key;
+    }
+    gl.uniform1i(uniforms.lookTex,unit);gl.uniform1i(uniforms.useLook,key?1:0);
+  }
   use(pass,texture,target){const gl=this.gl;gl.bindFramebuffer(gl.FRAMEBUFFER,target);gl.useProgram(pass.program);gl.bindBuffer(gl.ARRAY_BUFFER,this.buffer);gl.enableVertexAttribArray(pass.position);gl.vertexAttribPointer(pass.position,2,gl.FLOAT,false,0,0);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,texture);gl.uniform1i(pass.uniforms.image,0);}
   render(s,original=false){
     s=normalize(s);
@@ -128,10 +157,11 @@ export class GPUPreview {
     if(gl.isContextLost())throw new Error("Se ha perdido el contexto gráfico");
     this.use(this.tone,this.input,this.framebuffer);const u=this.tone.uniforms;
     gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,this.curve);
-    const key=toneKey(s);
-    if(key!==this.lastTone){gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);gl.texImage2D(gl.TEXTURE_2D,0,gl.R32F,LUT_SIZE,1,0,gl.RED,gl.FLOAT,buildToneLUT(s));this.lastTone=key;}
+    const profile=this.linearSource?profileOf(s,this):null,head=this.head||1,key=toneKey(s,head,profile);
+    if(key!==this.lastTone){gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);gl.texImage2D(gl.TEXTURE_2D,0,gl.R32F,LUT_SIZE,1,0,gl.RED,gl.FLOAT,buildToneLUT(s,head,profile));this.lastTone=key;}
     gl.uniform1i(u.curve,1);gl.uniform1i(u.linearSource,this.linearSource?1:0);
-    gl.uniform3fv(u.whiteBalance,wbGains(s));gl.uniform4f(u.color,1+s.saturation/100,s.vibrance/100,s.hue/180*Math.PI,s.grain/100);
+    this.bindLook(u,s,2);gl.uniform1f(u.head,head);
+    gl.uniformMatrix3fv(u.whiteBalance,false,glMat3(wbCombined(wbGains(s),this.linearSource?wbMatrix(s,this.camera,'srgb'):null)));gl.uniform4f(u.color,(1+s.saturation/100)*(profile?.sat||1),s.vibrance/100,s.hue/180*Math.PI,s.grain/100);
     gl.uniform2f(u.optics,(s.vignette-s.lensVignette)/100,s.ca*.000015);
     gl.uniform2f(u.size,this.canvas.width,this.canvas.height);gl.uniform1i(u.original,original?1:0);
     gl.drawArrays(gl.TRIANGLES,0,6);

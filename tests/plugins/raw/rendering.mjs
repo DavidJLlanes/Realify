@@ -177,7 +177,7 @@ try{
   assert.ok(result.fallbackDimensions[0]*result.fallbackDimensions[1]<=181000);
   assert.deepEqual(result.exportSize,[6000,4000]);assert.ok(result.beats>10);
   await page.evaluate(()=>{window.accepted=null;window.closedCount=0;window.ui=window.openDeveloper({source:window.testSource,onAccept:(canvas,settings)=>{window.accepted={w:canvas.width,h:canvas.height,exposure:settings.exposure};},onClose:()=>window.closedCount++});});
-  const definitions=await page.evaluate(async()=>{const {CONTROLS}=await import('/plugins/raw/state.js');return CONTROLS.filter(item=>item.type!=='choice');});
+  const definitions=await page.evaluate(async()=>{const {CONTROLS}=await import('/plugins/raw/state.js');return CONTROLS.filter(item=>!['choice','action'].includes(item.type)&&item.group!=='motor'&&(!item.only||item.only==='photo')&&!['space','lensProfile'].includes(item.key));});
   for(const item of definitions){
     if(item.type!=='range') continue;
     await page.locator(`.raw-groups [data-group="${item.group}"]`).click();

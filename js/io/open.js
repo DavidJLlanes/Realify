@@ -9,7 +9,7 @@ import { emit } from "../core/bus.js";
 import { confirmDlg } from "../ui/kit/dialog.js";
 import { openAsNewTab, refreshActiveTabMeta } from "../editor/documents.js";
 import { compatibleFile, decodeCompatible, openPsd, svgCanvas } from "./formats/compatibility.js";
-import { isRawFile } from "./raw-formats.js";
+import { isRawFile, keepSidecars } from "./raw-formats.js";
 import { abrirConPermiso, registrarPermiso } from "./save-in-place.js";
 import { docSizeLimit, galleryAccept } from "../core/device.js";
 
@@ -188,6 +188,14 @@ export async function loadFilesAsStack(files){
   else toast(`Pila cargada · ${ok} de ${total} archivos (el resto no se pudo leer)`,"err");
 }
 
+/* Fotos de una selección. Los .xmp de Lightroom elegidos junto a su RAW se apartan: el revelador aplica sus ajustes al abrirlo. */
+function photosOf(list){
+  const all = [...list], photos = all.filter(compatibleFile);
+  keepSidecars(all);
+  if(!photos.length && all.some(f => /\.xmp$/i.test(f.name))) toast("Elige el .xmp junto con su RAW, o impórtalo desde el revelador (Perfil › Importar .xmp)", "err");
+  return photos;
+}
+
 export function initOpen(){
   // Android: galería directa (sólo `image/*`); RAW, PSD, TIFF y SVG,
   // desde «Abrir RAW, PSD o TIFF…» (`filePickerFiles`).
@@ -207,12 +215,12 @@ export function initOpen(){
     });
   }
   document.getElementById("filePickerFiles")?.addEventListener("change", e => {
-    const files = [...e.target.files].filter(compatibleFile);
+    const files = photosOf(e.target.files);
     e.target.value = "";
     if(files.length) files.length > 1 ? openFilesInNewTabs(files) : openFileInNewTab(files[0]);
   });
   picker.addEventListener("change", e => {
-    const files = [...e.target.files].filter(compatibleFile);
+    const files = photosOf(e.target.files);
     e.target.value = "";
     if(!files.length) return;
     // Un solo archivo elegido con un documento ya abierto no pregunta
@@ -262,7 +270,7 @@ export function initOpen(){
     if(project){ import("./project.js").then(m => m.openProjectFile(project)); return; }
     const videos = [...e.dataTransfer.files].filter(esVideo);
     if(videos.length){ document.dispatchEvent(new CustomEvent("realify:abrir-video", { detail: videos })); return; }
-    const files = sueltos.filter(compatibleFile);
+    const files = photosOf(sueltos);
     if(!files.length) return;
     // Con documento abierto y la tecla Mayús, TODO lo soltado entra
     // como capas nuevas de ese mismo documento, una encima de otra —
@@ -297,7 +305,7 @@ export async function promptOpen(){
   let files = null;
   try{ files = await abrirConPermiso(picker.accept); }catch(err){ console.warn("[abrir]", err); files = null; }
   if(files === null) return picker.click();
-  const ok = files.filter(compatibleFile);
+  const ok = photosOf(files);
   if(ok.length) ok.length > 1 ? openFilesInNewTabs(ok) : openFileInNewTab(ok[0]);
 }
 /** RAW, PSD, TIFF y SVG: desde el explorador de archivos (en Android no

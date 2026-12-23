@@ -130,32 +130,6 @@ export function decodeLut16(){
 export const srgbDecode = v => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
 export const srgbEncode = v => v <= 0.0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - 0.055;
 
-/* ── parámetros derivados de los ajustes ─────────────────────── */
-/* `wb` son las ganancias relativas de siempre (tone.js › wbGains),
-   renormalizadas con la luminancia de Rec.2020 para que el balance no
-   cambie el brillo. */
-export function premiumParams(s, wb){
-  const norm = Y2020[0] * wb[0] + Y2020[1] * wb[1] + Y2020[2] * wb[2];
-  const space = outSpaceOf(s);
-  return {
-    space, out: OUT_SPACES[space],
-    wb: wb.map(v => v / norm),
-    exposure: 2 ** (s.exposure || 0),
-    noise: (s.noise || 0) / 100, colorNoise: (s.colorNoise || 0) / 100,
-    epsFine: epsFine(s.noise || 0), epsChroma: epsChroma(s.colorNoise || 0),
-    dehaze: (s.dehaze || 0) / 100,
-    shadows: (s.shadows || 0) / 100, highlights: (s.highlights || 0) / 100,
-    clarity: (s.clarity || 0) / 100, texture: (s.texture || 0) / 100, sharpen: (s.sharpen || 0) / 100,
-    contrast: 1.1 * 2 ** ((s.contrast || 0) / 100 * 0.8),
-    white: (s.whites || 0) / 100 * 0.6,           // desplazamiento del punto blanco, en EV
-    blacks: (s.blacks || 0) / 100 * 0.04,
-    saturation: 1 + (s.saturation || 0) / 100, vibrance: (s.vibrance || 0) / 100,
-    hue: (s.hue || 0) * Math.PI / 180,
-    lensVignette: (s.lensVignette || 0) / 100, vignette: (s.vignette || 0) / 100,
-    ca: (s.ca || 0) * 0.000015, grain: (s.grain || 0) / 100
-  };
-}
-
 /* Tamaño de los mapas para una imagen de W×H (el ORIGINAL, no la vista
    previa: así la vista previa y el resultado usan la misma rejilla). */
 export function mapSize(W, H){
@@ -165,7 +139,7 @@ export function mapSize(W, H){
 }
 
 /* Clave de lo que obliga a recalcular los mapas. */
-export const mapsKey = s => [s.wb, s.temperature, s.tint, s.lensVignette, s.colorNoise, (s.autoWb || []).join(":")].join(",");
+export const mapsKey = s => [s.wb, s.temperature, s.tint, s.wbRaw, s.kelvin, s.kelvinTint, s.lensVignette, s.colorNoise, (s.autoWb || []).join(":")].join(",");
 
 /* Ajustes del motor LibRaw para Premium: Rec.2020 (sin recortar los
    colores fuera de sRGB), demosaico DHT (el mejor de los incluidos en

@@ -25,7 +25,23 @@ convertirlo a un lienzo de 8 bits. La previsualización usa una copia flotante
 reducida; el worker aplica los ajustes al original de 16 bits antes de entregar
 un lienzo sRGB de 8 bits al editor actual. Esto no equivale a exportar TIFF de
 16 bits ni a recuperar información que el sensor o el decodificador hayan
-recortado. No se incluye una base de perfiles de lente.
+recortado. La corrección de lente por perfil usa la base de Lensfun (`lens.js`).
+
+## Color, tono y ajustes importados (2.6.0)
+
+- **Exposición y negro** (`decoder.js`): `channelBlack` pide el negro automático de LibRaw (−1000001; un −1 es un nivel real y dejaba negras las
+  fotos de cámaras con negro 0). `highlightScale` calcula lo que LibRaw oscurece al reconstruir las altas luces (mayor / menor multiplicador
+  del balance) y viaja en la fuente como `hl`; `source.js › headOf` da la luz máxima, que pasa de 1. LibRaw usa siempre el balance de la cámara.
+- **Kelvin** (`camera.js`): con `rgb_cam`, `cam_xyz` y `cam_mul` se obtiene la matriz 3×3 que equivale a rehacer los multiplicadores para otra luz, sin
+  volver a decodificar. En los DNG, que no traen `cam_xyz`, se deduce de `rgb_cam` y `pre_mul`. Una sola matriz por cámara: con luz muy cálida
+  los kelvin pueden diferir algo de los de Lightroom.
+- **Perfil** (`profile.js`): curva en log2 (161 nodos) deducida del JPEG incrustado por igualación de histogramas, o genérica. El modo normal la
+  mete en su tabla de ganancia; el Premium desplaza la luz de entrada de su curva fílmica, así los mandos actúan igual. `defaults()` usa
+  «Neutro» porque HDR y apilado necesitan respuesta lineal; el revelador abre con «Como la cámara».
+- **Aspecto importado** (`look.js`): curvas, HSL, blanco y negro y gradación en una tabla 3D de 33³, la misma en GPU y CPU.
+- **.xmp** (`xmp.js`): lee los campos `crs:` y los traduce; los factores de fuerza son estimados, no medidos contra Lightroom.
+
+Prueba: `npm run test:raw` (con `RAW_REALES=carpeta` comprueba también RAW reales).
 
 ## Modelo tonal y controles (versión 2)
 
@@ -53,7 +69,7 @@ Estos son algoritmos propios; no son los algoritmos propietarios de Adobe.
 
 Cada deslizador tiene botones de un paso −/+, doble clic y doble toque para
 volver a cero, además de las teclas Suprimir/Retroceso. Los cambios se pueden
-deshacer. Temperatura es ahora relativa (−100 a +100, cero neutro), no kelvin;
+deshacer. En las fotos que no son RAW, la temperatura es relativa (−100 a +100, cero neutro);
 los ajustes anteriores con temperatura absoluta se convierten al abrirlos.
 
 Referencias de diseño: [curvas sigmoidales y conservación de tono en darktable](https://docs.darktable.org/usermanual/stable/en/module-reference/processing-modules/sigmoid/)
